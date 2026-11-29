@@ -7,7 +7,7 @@ export function IntakeJourney() {
       <div className="context-heading compact-heading">
         <div>
           <span className="landing-kicker">Quy trình vận hành</span>
-          <h2 id="intake-heading">3 bước đồng hành tinh gọn.</h2>
+          <h2 id="intake-heading">Từ buổi đầu đến lần tập tiếp theo: 3 bước đồng hành tinh gọn.</h2>
         </div>
         <p>Bắt đầu trong 30 giây. Kết nối đúng người, chuẩn dữ liệu ngay từ buổi đầu.</p>
       </div>
@@ -74,7 +74,7 @@ export function PricingSection() {
             <span>/ trọn đời</span>
           </div>
           <ul className="pricing-features">
-            <li><Check size={16} /> Tối đa <strong>3 học viên</strong> đang hoạt động</li>
+            <li><Check size={16} /> Tối đa 3 học viên đang theo dõi (gồm cả hồ sơ chờ kết nối)</li>
             <li><Check size={16} /> Đầy đủ 5 tính năng: Lịch, InBody, Check-in, Chat</li>
             <li><Check size={16} /> Link mời học viên 1 lần bảo mật</li>
             <li><Check size={16} /> Học viên luôn dùng miễn phí 100%</li>
@@ -121,5 +121,30 @@ export function TeamDetails() {
         <div><dt>Lê Văn Toàn</dt><dd>UI/UX &amp; Nội dung</dd></div>
       </dl>
     </details>
+  );
+}
+
+export function ResearchSnapshot() {
+  return (
+    <section className="research-snapshot" aria-labelledby="research-heading">
+      <div className="wrap research-layout">
+        <div>
+          <h2 id="research-heading">Bắt đầu từ việc<br />lắng nghe PT.</h2>
+          <p>104 phiếu khảo sát trong nghiên cứu EXE101 của FitSync.</p>
+        </div>
+        <div>
+          <dl className="research-counts">
+            <div><dt>Dành hơn 3 giờ mỗi tuần cho hành chính</dt><dd>84 <span>/ 104</span></dd></div>
+            <div><dt>Dùng Zalo hoặc Messenger trong bộ công cụ</dt><dd>101 <span>/ 104</span></dd></div>
+            <div><dt>Đang theo dõi ít nhất 5 học viên</dt><dd>73 <span>/ 104</span></dd></div>
+          </dl>
+          <details>
+            <summary>Nguồn và giới hạn khảo sát</summary>
+            <p>Số đếm tổng hợp từ khảo sát FitSync, rà soát ngày 27/09/2026. Trong 104 phiếu, 93 người tự nhận là PT, coach, chủ hoặc quản lý gym hay vai trò liên quan. Mẫu không đại diện cho toàn bộ PT Việt Nam; một số câu trả lời mở bị lặp. Không công khai danh tính hoặc trích dẫn cá nhân vì biểu mẫu không có mục đồng ý công bố.</p>
+            <p>Các số liệu thể hiện vấn đề người trả lời cho biết họ gặp phải. Chúng không phải số khách hàng, bằng chứng tiết kiệm thời gian hay tăng doanh thu của FitSync.</p>
+          </details>
+        </div>
+      </div>
+    </section>
   );
 }

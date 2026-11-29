@@ -46,10 +46,11 @@ export default function PasswordInput({
         <button
           type="button"
           className="auth-password-toggle"
+          tabIndex={-1}
           onClick={() => setVisible((prev) => !prev)}
-          aria-label={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+          aria-label={visible ? "Ẩn ký tự" : "Hiện ký tự"}
           aria-pressed={visible}
-          title={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+          title={visible ? "Ẩn ký tự" : "Hiện ký tự"}
         >
           {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
         </button>

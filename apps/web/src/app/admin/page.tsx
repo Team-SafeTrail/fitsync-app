@@ -2,7 +2,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { getLiveAdminData } from "@/features/admin/live-data";
 import { getWorkspaceViewer } from "@/features/workspace/data";
-import AdminOverviewView from "@/components/admin/AdminOverviewView";
+import LiveAdminDashboard from "@/components/admin/LiveAdminDashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,7 @@ export default async function AdminOverviewPage() {
   const { snapshot, error } = await getLiveAdminData();
 
   return snapshot ? (
-    <AdminOverviewView snapshot={snapshot} />
+    <LiveAdminDashboard snapshot={snapshot} />
   ) : (
     <section className="admin-section">
       <h2>Chưa tải được dữ liệu quản trị</h2>

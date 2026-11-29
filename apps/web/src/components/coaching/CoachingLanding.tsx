@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   CalendarDays,
   CheckCircle2,
@@ -18,10 +18,55 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/brand/Brand";
 import WeightPlot from "./WeightPlot";
-import { IntakeJourney, PricingSection, TeamDetails } from "./LandingContext";
+import { IntakeJourney, PricingSection, TeamDetails, ResearchSnapshot } from "./LandingContext";
+import ReportSample from "./ReportSample";
+
+type Sheet = "appointment" | "report" | "chat" | null;
 
 export default function CoachingLanding() {
   const [role, setRole] = useState<"pt" | "trainee">("pt");
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (sheet) {
+      if (!dialog.open) dialog.showModal();
+      dialog.scrollTop = 0;
+      dialog.querySelector<HTMLButtonElement>("[data-close]")?.focus({ preventScroll: true });
+    } else if (dialog.open) dialog.close();
+  }, [sheet]);
+
+  function openSheet(kind: NonNullable<Sheet>, opener: HTMLButtonElement) {
+    if (!dialogRef.current?.open) openerRef.current = opener;
+    setSheet(kind);
+  }
+
+  function closeSheet() {
+    dialogRef.current?.close();
+    setSheet(null);
+    openerRef.current?.focus({ preventScroll: true });
+  }
+
+  function trapFocus(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== "Tab") return;
+    const nodes = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>(
+        "button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled)"
+      )
+    ).filter((el) => el.getClientRects().length);
+    const first = nodes[0],
+      last = nodes[nodes.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  }
 
   return (
     <div className="coaching-site">
@@ -129,7 +174,7 @@ export default function CoachingLanding() {
               </div>
               <h3>Lịch tuần &amp; Hẹn buổi thông minh</h3>
               <p>Lưới lịch tuần trực quan dạng Google Calendar. Xếp lịch nhanh chỉ với 1 cú nhấp chuột; đặt lịch không tự trừ buổi PT khi chưa hoàn thành.</p>
-              <div className="bento-chip">Đồng bộ lịch 2 chiều</div>
+              <div className="bento-chip">Đang lên kế hoạch: Đổi lịch &amp; sổ buổi PT</div>
             </article>
 
             {/* Feature 3 */}
@@ -193,7 +238,7 @@ export default function CoachingLanding() {
           </div>
 
           <div className={role === "pt" ? "profile-surface" : "profile-surface learner-surface"} data-ui>
-            <aside className="profile-rail" hidden={role !== "pt"} data-pt-only>
+            <aside className="profile-rail" hidden={role !== "pt"}>
               <span className="rail-title">Danh sách học viên</span>
               <span className="rail-person selected">
                 <span className="avatar">KL</span>
@@ -215,7 +260,7 @@ export default function CoachingLanding() {
                   <span className="large-avatar">KL</span>
                   <div>
                     <p data-role-label>{role === "pt" ? "Không gian PT" : "Không gian học viên"}</p>
-                    {role === "trainee" && <span data-trainee-only className="workspace-badge is-verified">Góc học viên</span>}
+                    {role === "trainee" && <span className="workspace-badge is-verified">Góc học viên</span>}
                     <h3>Khánh Linh</h3>
                     <span>Giảm mỡ · Giữ nhịp tập đều</span>
                   </div>
@@ -287,8 +332,44 @@ export default function CoachingLanding() {
           </div>
         </section>
 
+        {/* Data Verification Sample Section */}
+        <section className="data-section compact-data wrap" id="du-lieu" aria-labelledby="data-heading">
+          <div className="data-layout">
+            <div className="data-copy">
+              <span className="landing-kicker">Xác thực số đo</span>
+              <h2 id="data-heading">Số đo có nguồn.<br />Đối chiếu trước khi lưu.</h2>
+              <p>Chỉ số luôn được PT kiểm tra đơn vị và xác nhận trước khi hiển thị cho học viên.</p>
+              <button className="button sun" data-open="report" onClick={(event) => openSheet("report", event.currentTarget)}>
+                Thử mở bản nháp <ArrowRight size={16} />
+              </button>
+            </div>
+            <div className="document-scene" data-ui>
+              <div className="source-page">
+                <div className="source-header"><span>Phiếu đo mẫu</span><span>30/10/2026</span></div>
+                <h3>Khánh Linh</h3>
+                <dl>
+                  <div><dt>Cân nặng</dt><dd>70,4 kg</dd></div>
+                  <div><dt>Cơ xương</dt><dd>30,2 kg</dd></div>
+                  <div><dt>Khối mỡ</dt><dd>20,4 kg</dd></div>
+                  <div><dt>Tỷ lệ mỡ</dt><dd>29,0 %</dd></div>
+                </dl>
+              </div>
+              <div className="draft-label">
+                <span className="linked-dot" aria-hidden="true"></span>
+                <div>
+                  <strong>Chờ PT duyệt</strong>
+                  <p>Tách riêng bản nháp và dữ liệu chính.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Pricing Section */}
         <PricingSection />
+
+        {/* Research Snapshot */}
+        <ResearchSnapshot />
 
         {/* FAQ Section */}
         <section className="landing-readiness compact-faq wrap" id="faq" aria-labelledby="readiness-heading">
@@ -313,7 +394,7 @@ export default function CoachingLanding() {
               </details>
               <details>
                 <summary>Gói Free và Pro khác nhau thế nào?</summary>
-                <p>Gói Free miễn phí trọn đời cho tối đa 3 học viên đang hoạt động với đầy đủ mọi tính năng. Khi bạn kèm từ 4 học viên trở lên, chỉ 199.000đ/tháng để mở khóa không giới hạn số lượng học viên.</p>
+                <p>Gói Free miễn phí trọn đời cho tối đa 3 học viên đang theo dõi (gồm cả hồ sơ chờ kết nối) với đầy đủ mọi tính năng. Khi bạn kèm từ 4 học viên trở lên, chỉ 199.000đ/tháng để mở khóa không giới hạn số lượng học viên.</p>
               </details>
               <details id="contact-app">
                 <summary>Đã có ứng dụng Android hay giá chính thức chưa?</summary>
@@ -341,6 +422,23 @@ export default function CoachingLanding() {
             </div>
           </div>
         </section>
+
+        <dialog id="coaching-detail-sheet" ref={dialogRef} aria-labelledby="sheet-heading" onCancel={(event) => { event.preventDefault(); closeSheet(); }} onKeyDown={trapFocus}>
+          <div className="sheet-inner">
+            <div className="sheet-top"><span className="sheet-context">FitSync · Chi tiết mẫu</span><button data-close onClick={closeSheet} aria-label="Đóng chi tiết"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
+            <h2 id="sheet-heading">{sheet === "report" ? "Đối chiếu bản nháp" : sheet === "chat" ? "Trao đổi với Linh" : "Cùng một buổi hẹn"}</h2>
+            <div data-sheet="appointment" hidden={sheet !== "appointment"}>
+              <div className="sheet-appointment"><span className="linked-dot" aria-hidden="true"></span><p>Khánh Linh &amp; PT Anh Nam</p><strong>16:00</strong><span>30/10/2026 · 60 phút · Đã xác nhận</span></div>
+              <p className="sheet-description">Lịch tập dùng chung hai vai trò; đặt lịch không tự trừ buổi PT.</p>
+              <Link className="button forest" href="/app/dashboard">Xem bản mẫu PT</Link>
+            </div>
+            <div data-sheet="report" hidden={sheet !== "report"}><ReportSample /></div>
+            <div data-sheet="chat" hidden={sheet !== "chat"}>
+              <div className="sheet-chat"><p className="chat-author">PT Anh Nam</p><p className="chat-line">Chiều nay mình gặp nhau lúc 16:00 nhé.</p><p className="chat-author learner-author">Khánh Linh</p><p className="chat-line learner-line">Dạ, em xem được lịch rồi ạ.</p><button className="chat-appointment" data-open="appointment" onClick={(event) => openSheet("appointment", event.currentTarget)}><span className="linked-dot" aria-hidden="true"></span><span><strong>16:00 · 30/10</strong><small>60 phút · Đã xác nhận</small></span></button></div>
+              <Link className="button forest" href="/app/dashboard">Xem giao diện PT</Link>
+            </div>
+          </div>
+        </dialog>
       </main>
 
       {/* Modern Compact Footer */}
