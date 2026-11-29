@@ -10,42 +10,43 @@ import {
   CreditCard,
 } from "lucide-react";
 
+const ADMIN_NAV_ITEMS = [
+  {
+    href: "/admin",
+    label: "Tổng quan KPI",
+    icon: LayoutDashboard,
+  },
+  {
+    href: "/admin/finance",
+    label: "Tài chính thực tế",
+    icon: CheckCircle2,
+  },
+  {
+    href: "/admin/users",
+    label: "Tài khoản hệ thống",
+    icon: Users,
+  },
+  {
+    href: "/admin/transactions",
+    label: "Sổ thu chi & chứng từ",
+    icon: CreditCard,
+  },
+];
+
 export default function AdminNav() {
   const pathname = usePathname();
   const router = useRouter();
 
-  const navItems = [
-    {
-      href: "/admin",
-      label: "Tổng quan KPI",
-      icon: LayoutDashboard,
-      isActive: pathname === "/admin",
-    },
-    {
-      href: "/admin/finance",
-      label: "Tài chính thực tế",
-      icon: CheckCircle2,
-      isActive: pathname === "/admin/finance",
-    },
-    {
-      href: "/admin/users",
-      label: "Tài khoản hệ thống",
-      icon: Users,
-      isActive: pathname === "/admin/users",
-    },
-    {
-      href: "/admin/transactions",
-      label: "Sổ thu chi & chứng từ",
-      icon: CreditCard,
-      isActive: pathname === "/admin/transactions",
-    },
-  ];
+  const navItems = ADMIN_NAV_ITEMS.map((item) => ({
+    ...item,
+    isActive: pathname === item.href,
+  }));
 
   // Prime router cache for instant switching
   useEffect(() => {
     const timer = setTimeout(() => {
-      for (const item of navItems) {
-        if (!item.isActive) {
+      for (const item of ADMIN_NAV_ITEMS) {
+        if (pathname !== item.href) {
           router.prefetch(item.href);
         }
       }
