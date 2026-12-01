@@ -109,8 +109,13 @@ function AuthenticatedApp({ supabaseUrl }: { supabaseUrl: string }) {
     let active = true;
     void client.auth
       .getSession()
-      .then(({ data }) => {
+      .then(async ({ data, error }) => {
         if (!active) return;
+        if (error) {
+          await client.auth.signOut({ scope: "local" }).catch(() => {});
+          if (active) setScreen("signin");
+          return;
+        }
         if (data.session) {
           setScreen("today");
           void refreshToday(false);
@@ -118,7 +123,8 @@ function AuthenticatedApp({ supabaseUrl }: { supabaseUrl: string }) {
           setScreen("signin");
         }
       })
-      .catch(() => {
+      .catch(async () => {
+        await client.auth.signOut({ scope: "local" }).catch(() => {});
         if (!active) return;
         setScreen("signin");
       })

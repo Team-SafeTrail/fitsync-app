@@ -37,6 +37,7 @@ const config: ExpoConfig = {
       },
     ],
     "./plugins/withDebugLoopbackNetworkConfig",
+    "./plugins/withWindowsCmakePathFix",
   ],
 };
 

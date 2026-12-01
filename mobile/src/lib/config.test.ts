@@ -112,5 +112,25 @@ describe("debug-only loopback Supabase config guard", () => {
     if (!placeholder.ok) {
       expect(placeholder.code).toBe("MISSING_ANON_KEY");
     }
+
+    const angleBracketPlaceholder = resolveLocalSupabaseConfig({
+      url: "http://127.0.0.1:54321",
+      anonKey: "<anon-key-từ-supabase-status>",
+      isDev: true,
+    });
+    expect(angleBracketPlaceholder.ok).toBe(false);
+    if (!angleBracketPlaceholder.ok) {
+      expect(angleBracketPlaceholder.code).toBe("MISSING_ANON_KEY");
+    }
+
+    const nonAsciiKey = resolveLocalSupabaseConfig({
+      url: "http://127.0.0.1:54321",
+      anonKey: "anon-key-từ-supabase-status",
+      isDev: true,
+    });
+    expect(nonAsciiKey.ok).toBe(false);
+    if (!nonAsciiKey.ok) {
+      expect(nonAsciiKey.code).toBe("INVALID_ANON_KEY");
+    }
   });
 });

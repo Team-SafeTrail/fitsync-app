@@ -17,6 +17,7 @@ export type ConfigErrorCode =
   | "INVALID_URL"
   | "NON_LOOPBACK_URL"
   | "MISSING_ANON_KEY"
+  | "INVALID_ANON_KEY"
   | "PRIVILEGED_KEY_REJECTED";
 
 const ALLOWED_LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost"]);
@@ -105,12 +106,26 @@ export function resolveLocalSupabaseConfig(options: {
   }
 
   const rawKey = options.anonKey?.trim() ?? "";
-  if (!rawKey || rawKey.toLowerCase().startsWith(PLACEHOLDER_KEY_PREFIX)) {
+  if (
+    !rawKey ||
+    rawKey.toLowerCase().startsWith(PLACEHOLDER_KEY_PREFIX) ||
+    (rawKey.startsWith("<") && rawKey.endsWith(">"))
+  ) {
     return {
       ok: false,
       code: "MISSING_ANON_KEY",
       message:
         "Thiếu EXPO_PUBLIC_SUPABASE_ANON_KEY của Supabase local trong mobile/.env.local.",
+    };
+  }
+
+  // HTTP Authorization headers on Android OkHttp require visible ASCII (0x21..0x7E) without spaces or Unicode.
+  if (!/^[\x21-\x7e]+$/.test(rawKey)) {
+    return {
+      ok: false,
+      code: "INVALID_ANON_KEY",
+      message:
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY chứa khoảng trắng hoặc ký tự không hợp lệ. Dán đúng anon/publishable key từ supabase status vào mobile/.env.local.",
     };
   }
 
