@@ -42,7 +42,6 @@ type ChatScreenProps = {
 };
 
 type LoadCycle = {
-  foregroundPending: boolean;
   issued: number;
   applied: number;
 };
@@ -60,7 +59,7 @@ export function ChatScreen({
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const screenScopeRef = useRef<object | null>(null);
   const beforeCursorRef = useRef<string | null>(null);
-  const loadCycleRef = useRef<LoadCycle>({ foregroundPending: false, issued: 0, applied: 0 });
+  const loadCycleRef = useRef<LoadCycle>({ issued: 0, applied: 0 });
   const sendingRef = useRef(false);
 
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
@@ -89,12 +88,11 @@ export function ChatScreen({
     async (cursorValue: string | null, isPullRefresh = false, silent = false) => {
       const scope = screenScopeRef.current;
       if (!scope || cursorValue !== beforeCursorRef.current) return;
-      if (silent && loadCycleRef.current.foregroundPending) return;
 
       // A foreground load retires earlier reads. Polls within its cycle may
       // publish in sequence even when a newer poll has yet to finish.
       if (!silent) {
-        loadCycleRef.current = { foregroundPending: true, issued: 0, applied: 0 };
+        loadCycleRef.current = { issued: 0, applied: 0 };
         setLoading(!isPullRefresh);
         setRefreshing(isPullRefresh);
         setLoadError(null);
@@ -120,13 +118,18 @@ export function ChatScreen({
           return;
         }
 
+        if (silent && cycle.applied === 0) {
+          // Polling can recover a latest-page load even if its first read stalls.
+          setLoading(false);
+          setRefreshing(false);
+        }
         cycle.applied = order;
         setMessages(result.messages);
         setHasOlder(result.hasOlder);
         setOlderCursor(result.olderCursor);
         setLoadError(null);
       } catch (err) {
-        if (isCurrent() && !silent) {
+        if (isCurrent() && !silent && order > cycle.applied) {
           setLoadError(
             err instanceof Error
               ? err.message
@@ -135,7 +138,6 @@ export function ChatScreen({
         }
       } finally {
         if (isCurrent() && !silent) {
-          cycle.foregroundPending = false;
           setLoading(false);
           setRefreshing(false);
         }
@@ -237,7 +239,7 @@ export function ChatScreen({
 
       setDraft("");
       setNonce(createMessageNonce());
-      await selectPage(null);
+      void selectPage(null);
     } catch {
       if (screenScopeRef.current !== scope) return;
       setSendError(
