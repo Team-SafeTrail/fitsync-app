@@ -2,11 +2,74 @@ import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const repoRoot = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const webRequire = createRequire(join(repoRoot, 'apps/web/package.json'));
 const { createClient } = webRequire('@supabase/supabase-js');
+
+function decodeJwtPayload(token) {
+  const parts = typeof token === 'string' ? token.split('.') : [];
+  if (parts.length !== 3 || !parts[1]) return null;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    return JSON.parse(Buffer.from(padded, 'base64').toString('utf8'));
+  } catch {
+    return null;
+  }
+}
+
+export function assertLocalU01Environment(env) {
+  if (env.SUPABASE_CLOUD_URL && String(env.SUPABASE_CLOUD_URL).trim()) {
+    throw new Error('Từ chối chạy seed U-01 khi SUPABASE_CLOUD_URL đang được thiết lập.');
+  }
+
+  const rawUrl = (env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || 'http://127.0.0.1:54321').trim();
+  let url;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new Error('NEXT_PUBLIC_SUPABASE_URL không đúng định dạng URL.');
+  }
+
+  if (
+    url.protocol !== 'http:' ||
+    !['127.0.0.1', 'localhost'].includes(url.hostname) ||
+    url.port !== '54321' ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    url.pathname !== '/'
+  ) {
+    throw new Error(`Từ chối chạy seed U-01 trên đích không phải Supabase local (${url.origin}). Chỉ chấp nhận http://127.0.0.1:54321 hoặc http://localhost:54321.`);
+  }
+
+  if (env.FITSYNC_U01_LOCAL_CONFIRM !== 'local-only' && env.FITSYNC_E2E_LOCAL_DB !== 'true') {
+    throw new Error('Cần đặt FITSYNC_U01_LOCAL_CONFIRM=local-only (hoặc FITSYNC_E2E_LOCAL_DB=true) để xác nhận chỉ seed trên Supabase local.');
+  }
+
+  const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (typeof serviceRoleKey !== 'string' || !serviceRoleKey.trim() || /[\r\n]/.test(serviceRoleKey)) {
+    throw new Error('Thiếu hoặc sai định dạng SUPABASE_SERVICE_ROLE_KEY cho môi trường local.');
+  }
+
+  const anonKey = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  for (const [label, keyValue] of [['SUPABASE_SERVICE_ROLE_KEY', serviceRoleKey], ['anon/publishable key', anonKey]]) {
+    if (!keyValue) continue;
+    const payload = decodeJwtPayload(keyValue.trim());
+    if (payload && (payload.ref || payload.iss !== 'supabase-demo')) {
+      throw new Error(`Từ chối ${label} thuộc dự án cloud/hosted (iss=${payload.iss ?? 'unknown'}). Chỉ dùng khóa Supabase local.`);
+    }
+  }
+
+  return {
+    supabaseUrl: url.origin,
+    serviceRoleKey: serviceRoleKey.trim(),
+    anonKey: typeof anonKey === 'string' && anonKey.trim() ? anonKey.trim() : undefined,
+  };
+}
 
 async function loadEnv() {
   const envPath = join(repoRoot, 'apps/web/.env.local');
@@ -96,12 +159,23 @@ async function ensureUser(adminClient, usersList, email, password, role, display
 
 async function main() {
   const args = process.argv.slice(2);
+  const applyChanges = args.includes('--apply');
   const cleanTodayOnly = args.includes('--clean-today');
 
+  if (!applyChanges) {
+    console.log(JSON.stringify({
+      mode: 'plan-only',
+      syntheticOnly: true,
+      localOnly: true,
+      requiredTarget: 'http://127.0.0.1:54321 or http://localhost:54321',
+      requiredConfirm: 'FITSYNC_U01_LOCAL_CONFIRM=local-only (or FITSYNC_E2E_LOCAL_DB=true)',
+      usage: 'FITSYNC_U01_LOCAL_CONFIRM=local-only node scripts/seed-u01-pair.mjs --apply [--clean-today]',
+    }, null, 2));
+    return;
+  }
+
   const env = await loadEnv();
-  const supabaseUrl = (env.NEXT_PUBLIC_SUPABASE_URL || 'http://127.0.0.1:54321').replace(/\/+$/, '');
-  const anonKey = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
+  const { supabaseUrl, serviceRoleKey, anonKey } = assertLocalU01Environment(env);
   const u01Password = env.FITSYNC_U01_PASSWORD || `Demo-${randomBytes(12).toString('base64url')}aA1!`;
 
   console.log(`\n======================================================`);
@@ -109,15 +183,19 @@ async function main() {
   console.log(`======================================================`);
   console.log(`Target Supabase URL: ${supabaseUrl}`);
 
-  if (!serviceRoleKey) {
-    console.error(`\n[!] Thiếu SUPABASE_SERVICE_ROLE_KEY trong môi trường hoặc apps/web/.env.local`);
-    console.error(`    Cần service_role key để tạo tài khoản synthetic và kiểm tra RLS.`);
-    process.exit(1);
-  }
-
   const adminClient = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
+
+  const { data: actualFinance, error: financeCheckErr } = await adminClient
+    .from('finance_entries')
+    .select('id')
+    .eq('is_test', false)
+    .limit(1);
+  if (financeCheckErr) throw financeCheckErr;
+  if (actualFinance?.length) {
+    throw new Error('Từ chối seed U-01: database này đang chứa giao dịch tài chính thật (is_test=false). Hãy dùng stack Supabase local riêng.');
+  }
 
   const { data: listData, error: listError } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 });
   if (listError) throw listError;
@@ -287,7 +365,9 @@ async function main() {
   console.log(`======================================================\n`);
 }
 
-main().catch(err => {
-  console.error('[!] Lỗi thực thi:', err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch(err => {
+    console.error('[!] Lỗi thực thi:', err instanceof Error ? err.message : err);
+    process.exit(1);
+  });
+}

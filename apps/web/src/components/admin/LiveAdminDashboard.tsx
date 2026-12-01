@@ -74,7 +74,12 @@ export default function LiveAdminDashboard({ snapshot: s }: { snapshot: AdminSna
 
   return (
     <div className="admin-content live-admin-dashboard" data-testid="live-admin-dashboard">
-
+      <p role="status" className="admin-status-bar">
+        <Database size={16} aria-hidden="true" />
+        <span>
+          <strong>Dữ liệu từ database đang kết nối.</strong> Cập nhật {date(s.checkedAt)}. Số đếm hệ thống gồm cả tài khoản thử; doanh thu và khách trả phí loại trừ giao dịch thử.
+        </span>
+      </p>
 
       {simulation.visibleTestRows > 0 && (
         <details className="admin-section" data-testid="demo-finance-summary">
@@ -93,7 +98,7 @@ export default function LiveAdminDashboard({ snapshot: s }: { snapshot: AdminSna
           { label: "PT trong hệ thống", value: s.totalPts, sub: "Huấn luyện viên đang hoạt động", icon: UserRoundCheck },
           { label: "Hồ sơ học viên", value: s.totalTrainees, sub: "Tổng hồ sơ được tạo", icon: Users },
           { label: "Bản ghi InBody", value: s.totalInBodyRecords, sub: "Chỉ số đã xác minh", icon: Activity },
-          { label: "PT trả phí đối soát", value: s.paidCustomers, sub: "Khách đã xác nhận thu tiền", icon: BadgeCheck },
+          { label: "PT đã trả phí được đối soát", value: s.paidCustomers, sub: "Khách đã xác nhận thu tiền", icon: BadgeCheck },
         ].map(({ label, value, sub, icon: Icon }) => (
           <div className="admin-kpi-card" key={label}>
             <div className="admin-kpi-header">
@@ -242,7 +247,7 @@ export default function LiveAdminDashboard({ snapshot: s }: { snapshot: AdminSna
               <label>Diễn giải<input name="note" minLength={5} maxLength={500} required /></label>
               <label>Chứng từ riêng tư (PDF, JPEG, PNG ≤5 MB)<input name="receipt" type="file" accept="application/pdf,image/jpeg,image/png" required /></label>
               <label><input name="isTest" type="checkbox" /> Giao dịch thử, không tính doanh thu hoặc cấp Pro</label>
-              <label><input name="verified" type="checkbox" required /> Đã đối chiếu số tiền, khách và mã giao dịch</label>
+              <label><input name="verified" type="checkbox" required /> Tôi đã đối chiếu số tiền, khách và mã giao dịch; chứng từ thử được ghi nhãn riêng</label>
               <SubmitButton className="admin-btn admin-btn-primary" idle="Ghi giao dịch và chứng từ" pending="Đang ghi sổ…" />
               {recorded.message && <p role={recorded.status === "error" ? "alert" : "status"}>{recorded.message}</p>}
             </PendingFields>

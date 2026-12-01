@@ -46,7 +46,6 @@ export default function PasswordInput({
         <button
           type="button"
           className="auth-password-toggle"
-          tabIndex={-1}
           onClick={() => setVisible((prev) => !prev)}
           aria-label={visible ? "Ẩn ký tự" : "Hiện ký tự"}
           aria-pressed={visible}

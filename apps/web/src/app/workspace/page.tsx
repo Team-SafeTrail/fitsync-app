@@ -46,7 +46,7 @@ export default async function WorkspacePage({ searchParams: searchParamsPromise 
       <main id="main-content" className="workspace-main">
         <header className="fs-trainee-hero">
           <div className="fs-trainee-hero-info">
-            <p className="workspace-kicker">Không gian học viên</p>
+            <p className="workspace-kicker">Tổng quan của bạn</p>
             <h1>Chào {viewer.profile.display_name}</h1>
             <div className="fs-trainee-chips">
               {coach && (
@@ -62,7 +62,7 @@ export default async function WorkspacePage({ searchParams: searchParamsPromise 
             </div>
           </div>
           {trainee && (
-            <div className="fs-trainee-sessions-card">
+            <div className="fs-trainee-sessions-card workspace-session-stat">
               <div className="fs-trainee-sessions-top">
                 <span className="fs-trainee-sessions-label">Số buổi PT còn lại</span>
                 <span className="fs-trainee-sessions-pct">{remainingPct}%</span>
@@ -189,6 +189,10 @@ export default async function WorkspacePage({ searchParams: searchParamsPromise 
         <div>
           <p className="workspace-kicker">Danh bạ PT</p>
           <h1>Chào {viewer.profile.display_name}</h1>
+          <div className="workspace-primary-actions">
+            <OpenCreateTraineeButton />
+            <Link className="fs-pill-link" href="/workspace/today" prefetch={true}>Mở trang Hôm nay</Link>
+          </div>
         </div>
         <div className="workspace-overview-stats">
           <div><Users size={18} /><strong>{trainees.length}</strong><span>học viên</span></div>
@@ -212,6 +216,7 @@ export default async function WorkspacePage({ searchParams: searchParamsPromise 
         <section className="workspace-warning-queue" aria-labelledby="warning-queue-title" data-testid="warning-queue" style={{ marginBottom: "24px" }}>
           <div className="workspace-section-heading">
             <div><p className="workspace-kicker">Cần theo dõi</p><h2 id="warning-queue-title">Hơn 3 ngày chưa check-in</h2></div>
+            <p>FitSync chỉ chuẩn bị thao tác. Không có tin nhắn nào được tự động gửi.</p>
             <span className="workspace-badge">{warningTrainees.length} học viên</span>
           </div>
           <div className="workspace-warning-list">

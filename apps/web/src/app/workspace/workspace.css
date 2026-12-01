@@ -2741,6 +2741,8 @@
 }
 .fs-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 20px;
 }
 .fs-card-grid-2 {
@@ -3395,7 +3397,7 @@
   .fs-split-grid,
   .fs-plan-grid,
   .fs-card-grid-2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 700px) {
@@ -3444,7 +3446,7 @@
   color: var(--color-brand);
 }
 .fs-trainee-sessions-card {
-  min-width: 220px;
+  min-width: min(220px, 100%);
   padding: 16px 18px;
   border-radius: 16px;
   background: var(--color-surface-muted);
