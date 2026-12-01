@@ -51,7 +51,7 @@ select throws_ok($$select pg_temp.book(1,5,3,9,'2035-01-02 09:00+07','2035-01-02
 reset role;
 select results_eq($$select remaining_sessions from public.trainee_profiles where id='ac000000-0000-0000-0000-000000000001'$$,array[12],'booking does not deduct sessions');
 update public.trainee_profiles set status='archived' where id='ac000000-0000-0000-0000-000000000001';
-select results_eq($$select count(*)::bigint from public.coaching_appointments where status='retired'$$,array[2::bigint],'archival retires slots without deleting history');
+select results_eq($$select count(*)::bigint from public.coaching_appointments where pt_id='72000000-0000-0000-0000-000000000001' and status='retired'$$,array[2::bigint],'archival retires slots without deleting history');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','72000000-0000-0000-0000-000000000001',true);
 select results_eq('select count(*)::bigint from public.coaching_appointments',array[0::bigint],'archived PT thread inaccessible');
@@ -66,8 +66,8 @@ select set_config('request.jwt.claim.sub','72000000-0000-0000-0000-000000000001'
 select results_eq('select count(*)::bigint from public.coaching_appointments',array[0::bigint],'role flip cannot retain private access');
 reset role;
 update public.trainee_profiles set status='active' where id='ac000000-0000-0000-0000-000000000001';
-select results_eq($$select count(*)::bigint from public.coaching_appointments where status='retired'$$,array[2::bigint],'unarchive does not resurrect old schedule claims');
+select results_eq($$select count(*)::bigint from public.coaching_appointments where pt_id='72000000-0000-0000-0000-000000000001' and status='retired'$$,array[2::bigint],'unarchive does not resurrect old schedule claims');
 update public.trainee_profiles set profile_id=null where id='ac000000-0000-0000-0000-000000000002';
-select results_eq($$select count(*)::bigint from public.coaching_appointments where status='scheduled'$$,array[0::bigint],'unlink retires outstanding slot');
+select results_eq($$select count(*)::bigint from public.coaching_appointments where pt_id='72000000-0000-0000-0000-000000000001' and status='scheduled'$$,array[0::bigint],'unlink retires outstanding slot');
 select * from finish();
 rollback;

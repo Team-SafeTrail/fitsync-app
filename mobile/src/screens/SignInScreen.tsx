@@ -218,9 +218,7 @@ export function SignInScreen({
             <Text style={styles.footerText}>
               Chỉ dành cho tài khoản học viên đã liên kết qua lời mời từ PT trên web.
             </Text>
-            <Text style={styles.debugMeta}>
-              Đích kiểm thử local debug: {supabaseUrl}
-            </Text>
+
           </View>
         </View>
       </ScrollView>

@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, CheckCircle2, Clock3, X } from "lucide-react";
+import Link from "next/link";
+import { CalendarDays, CheckCircle2, Clock3, MessageCircle, UserRound, X } from "lucide-react";
 import { addCalendarDays } from "@/features/engagement/calendar";
 import AppointmentForm from "./AppointmentForm";
 
 export type GoogleCalendarEvent = {
   id: string;
+  traineeId: string;
   title: string;
   kind: string;
   status: string;
@@ -93,7 +95,8 @@ export default function GoogleCalendarGrid({
   trainees?: { id: string; display_name: string }[];
 }) {
   const [todayInfo, setTodayInfo] = useState<{ day: string; minuteOfDay: number } | null>(null);
-  const [activeSlotHint, setActiveSlotHint] = useState<string | null>(null);
+  const [filterTraineeId, setFilterTraineeId] = useState<string>("all");
+  const [selectedEvent, setSelectedEvent] = useState<GoogleCalendarEvent | null>(null);
   const [activeSlot, setActiveSlot] = useState<{
     dayStr: string;
     hour: number;
@@ -112,7 +115,7 @@ export default function GoogleCalendarGrid({
   }, []);
 
   useEffect(() => {
-    if (!activeSlot) return;
+    if (!activeSlot && !selectedEvent) return;
 
     // Focus the first interactive element or dialog after mounting
     const timer = window.setTimeout(() => {
@@ -129,6 +132,7 @@ export default function GoogleCalendarGrid({
       if (e.key === "Escape") {
         e.preventDefault();
         setActiveSlot(null);
+        setSelectedEvent(null);
         openerElementRef.current?.focus();
         return;
       }
@@ -159,7 +163,12 @@ export default function GoogleCalendarGrid({
       window.clearTimeout(timer);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [activeSlot]);
+  }, [activeSlot, selectedEvent]);
+
+  const visibleEvents =
+    filterTraineeId === "all"
+      ? events
+      : events.filter((ev) => ev.traineeId === filterTraineeId);
 
   const days = Array.from({ length: 7 }, (_, idx) => addCalendarDays(weekMonday, idx));
 
@@ -172,7 +181,7 @@ export default function GoogleCalendarGrid({
     const dayEndMs = dayStartMs + 86400000;
     const raw: Omit<DaySlice, "lane" | "laneCount">[] = [];
 
-    for (const ev of events) {
+    for (const ev of visibleEvents) {
       const sMs = Date.parse(ev.startsAt);
       const eMs = Date.parse(ev.endsAt);
       if (sMs < dayEndMs && eMs > dayStartMs) {
@@ -191,26 +200,37 @@ export default function GoogleCalendarGrid({
   const hours = Array.from({ length: maxHour - minHour }, (_, idx) => minHour + idx);
   const totalHeight = hours.length * HOUR_HEIGHT;
 
-  function jumpToAppointment(appointmentId: string) {
+  function jumpToAppointment(appointmentId: string, expandAction = false) {
     const target = document.getElementById(appointmentId);
     if (!target) return;
+    if (expandAction) {
+      const actionDetails = target.querySelector<HTMLDetailsElement>("details:not(:has(ul))") ?? target.querySelector<HTMLDetailsElement>("details");
+      if (actionDetails) actionDetails.open = true;
+    }
     target.scrollIntoView({ behavior: "smooth", block: "center" });
     target.classList.add("is-gcal-highlighted");
     window.setTimeout(() => target.classList.remove("is-gcal-highlighted"), 1800);
   }
 
+  function openEventModal(ev: GoogleCalendarEvent) {
+    openerElementRef.current = document.activeElement as HTMLElement | null;
+    setActiveSlot(null);
+    setSelectedEvent(ev);
+  }
+
   function openSlotModal(dayStr: string, hour: number) {
     if (!isPt) return;
     openerElementRef.current = document.activeElement as HTMLElement | null;
+    setSelectedEvent(null);
     const startIso = `${dayStr}T${String(hour).padStart(2, "0")}:00`;
     const endHour = hour >= 23 ? 23 : hour + 1;
     const endMin = hour >= 23 ? 59 : 0;
     const endIso = `${dayStr}T${String(endHour).padStart(2, "0")}:${String(endMin).padStart(2, "0")}`;
 
-    const [year, month, day] = dayStr.split("-");
+    const [year, month] = dayStr.split("-");
     const dateObj = new Date(`${dayStr}T12:00:00+07:00`);
     const dayName = new Intl.DateTimeFormat("vi-VN", { weekday: "long", timeZone: "Asia/Ho_Chi_Minh" }).format(dateObj);
-    const formattedTime = `${dayName}, ${day}/${month}/${year} · ${String(hour).padStart(2, "0")}:00 – ${String(endHour).padStart(2, "0")}:${String(endMin).padStart(2, "0")}`;
+    const formattedTime = `${dayName}, ${dayStr.split("-")[2]}/${month}/${year} · ${String(hour).padStart(2, "0")}:00 – ${String(endHour).padStart(2, "0")}:${String(endMin).padStart(2, "0")}`;
 
     setActiveSlot({
       dayStr,
@@ -219,7 +239,6 @@ export default function GoogleCalendarGrid({
       endIso,
       formattedTime,
     });
-    setActiveSlotHint(`Đã chọn: ${String(hour).padStart(2, "0")}:00 ngày ${day}/${month}`);
 
     const startInput = document.getElementById("appointment-start") as HTMLInputElement | null;
     const endInput = document.getElementById("appointment-end") as HTMLInputElement | null;
@@ -237,19 +256,29 @@ export default function GoogleCalendarGrid({
         <div className="gcal-toolbar-title">
           <CalendarDays size={17} />
           <strong>Lịch tuần</strong>
-          <span className="gcal-toolbar-count">{events.length} cuộc hẹn</span>
+          <span className="gcal-toolbar-count">{visibleEvents.length} cuộc hẹn</span>
+          {isPt && trainees.length > 1 && (
+            <select
+              aria-label="Lọc lịch theo học viên"
+              value={filterTraineeId}
+              onChange={(e) => setFilterTraineeId(e.target.value)}
+              className="fs-pill-link"
+              style={{ marginLeft: "6px", backgroundColor: "var(--color-surface)" }}
+            >
+              <option value="all">Tất cả học viên</option>
+              {trainees.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.display_name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         <div className="gcal-legend">
           <span className="gcal-legend-item"><i className="is-training" /> Buổi tập</span>
           <span className="gcal-legend-item"><i className="is-consultation" /> Tư vấn</span>
           <span className="gcal-legend-item"><i className="is-pending" /> Chờ duyệt đổi</span>
-          {isPt && (
-            <span className="gcal-slot-tip">
-              <Clock3 size={13} />
-              {activeSlotHint ?? "Bấm vào ô giờ để mở tab đăng ký lịch hẹn"}
-            </span>
-          )}
         </div>
       </div>
 
@@ -344,7 +373,7 @@ export default function GoogleCalendarGrid({
                       <button
                         key={`${ev.id}-${dayStr}`}
                         type="button"
-                        onClick={() => jumpToAppointment(ev.id)}
+                        onClick={() => openEventModal(ev)}
                         className={`gcal-event ${stateClass}`}
                         style={{
                           top: `${topPx + 1}px`,
@@ -388,7 +417,6 @@ export default function GoogleCalendarGrid({
           <div className="gcal-modal-dialog" ref={dialogRef} tabIndex={-1}>
             <header className="gcal-modal-header">
               <div>
-                <p className="gcal-modal-kicker">Lịch hẹn mới · UTC+7</p>
                 <h3 id="gcal-modal-title">Đăng ký lịch hẹn với học viên</h3>
               </div>
               <button
@@ -419,7 +447,7 @@ export default function GoogleCalendarGrid({
                   <div style={{ marginTop: "16px", textAlign: "right" }}>
                     <button
                       type="button"
-                      className="workspace-button secondary"
+                      className="workspace-button workspace-button-secondary"
                       onClick={() => {
                         setActiveSlot(null);
                         openerElementRef.current?.focus();
@@ -443,6 +471,91 @@ export default function GoogleCalendarGrid({
                   }}
                 />
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedEvent && (
+        <div
+          className="gcal-modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setSelectedEvent(null);
+              openerElementRef.current?.focus();
+            }
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="gcal-event-modal-title"
+        >
+          <div className="gcal-modal-dialog" ref={dialogRef} tabIndex={-1}>
+            <header className="gcal-modal-header">
+              <div>
+                <h3 id="gcal-event-modal-title">{selectedEvent.title}</h3>
+              </div>
+              <button
+                type="button"
+                className="gcal-modal-close"
+                onClick={() => {
+                  setSelectedEvent(null);
+                  openerElementRef.current?.focus();
+                }}
+                aria-label="Đóng chi tiết cuộc hẹn"
+              >
+                <X size={18} />
+              </button>
+            </header>
+
+            <div className="gcal-modal-body" style={{ display: "grid", gap: "14px" }}>
+              <div className="gcal-modal-slot-badge">
+                <Clock3 size={15} />
+                <span>
+                  {formatHm(selectedEvent.startsAt)} – {formatHm(selectedEvent.endsAt)} ·{" "}
+                  {selectedEvent.kind === "training" ? "Buổi tập" : "Tư vấn"} ·{" "}
+                  {selectedEvent.status !== "scheduled"
+                    ? "Đã hủy/ngừng"
+                    : selectedEvent.isCompleted
+                      ? "Đã hoàn thành"
+                      : selectedEvent.hasPendingChange
+                        ? "Chờ duyệt đổi"
+                        : "Đã xếp lịch"}
+                </span>
+              </div>
+
+              <p style={{ margin: 0, color: "var(--color-text-secondary)" }}>
+                <strong>Người tham gia:</strong> {selectedEvent.participantLabel}
+              </p>
+
+              <div className="appointment-modal-actions" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="workspace-button workspace-button-primary"
+                  onClick={() => {
+                    const id = selectedEvent.id;
+                    setSelectedEvent(null);
+                    jumpToAppointment(id, true);
+                  }}
+                >
+                  Đổi / hủy / xác nhận buổi
+                </button>
+                <Link
+                  href={`/workspace/chat/${selectedEvent.traineeId}`}
+                  className="fs-pill-link is-brand"
+                  onClick={() => setSelectedEvent(null)}
+                >
+                  <MessageCircle size={15} /> Trao đổi
+                </Link>
+                {isPt && (
+                  <Link
+                    href={`/workspace/trainees/${selectedEvent.traineeId}`}
+                    className="fs-pill-link"
+                    onClick={() => setSelectedEvent(null)}
+                  >
+                    <UserRound size={15} /> Hồ sơ học viên
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
         </div>

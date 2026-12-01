@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useActionState } from "react";
+import Link from "next/link";
 import { Activity, ArrowDownRight, ArrowUpRight, BadgeCheck, Database, Download, Search, Users, UserRoundCheck, Wallet } from "lucide-react";
 import { recordFinance, reverseFinance } from "@/features/admin/finance-actions";
 import type { AdminSnapshot, FinanceEntry } from "@/features/admin/live-data";
@@ -259,7 +260,18 @@ export default function LiveAdminDashboard({ snapshot: s }: { snapshot: AdminSna
         <section className="admin-section" style={{ marginTop: 0 }}>
           <h2>Yêu cầu nâng cấp</h2>
           {s.billingRequests.length ? (
-            <ul>{s.billingRequests.map((b) => <li key={b.id}>{s.users.find((u) => u.id === b.customer_id)?.display_name ?? b.customer_id}: {money(b.amount_vnd)} · {b.state} · {date(b.created_at)}</li>)}</ul>
+            <ul>{s.billingRequests.map((b) => (
+              <li key={b.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+                <span>{s.users.find((u) => u.id === b.customer_id)?.display_name ?? b.customer_id}: {money(b.amount_vnd)} · {b.state} · {date(b.created_at)}</span>
+                <Link
+                  href={`/admin/transactions?customer=${encodeURIComponent(b.customer_id)}&request=${encodeURIComponent(b.id)}`}
+                  className="admin-btn admin-btn-secondary"
+                  style={{ padding: "4px 10px", fontSize: "0.8rem" }}
+                >
+                  Đối soát
+                </Link>
+              </li>
+            ))}</ul>
           ) : (
             <p>Chưa có yêu cầu.</p>
           )}

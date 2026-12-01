@@ -128,11 +128,15 @@ test("real admin ledger stores private TEST evidence, reverses once and never co
     await expect(page.getByRole("region", { name: "Số liệu đã ghi nhận" }).locator(".admin-kpi-card").filter({ hasText: "PT đã trả phí được đối soát" }).locator("strong")).toHaveText("0");
     const snapshot = await setup.rpc("get_admin_overview"); expect(snapshot.error).not.toBeNull(); // service_role without an authenticated admin identity is insufficient.
     const entry = await setup.from("finance_entries").select("id,evidence_path,evidence_sha256,is_test").eq("bank_reference", reference.toLowerCase()).single(); expect(entry.error).toBeNull(); expect(entry.data?.is_test).toBe(true);
-    const signedUrl = await ledger.getByRole("link", { name: "Tải chứng từ riêng", exact: true }).getAttribute("href"); expect(signedUrl).toBeTruthy();
+    const row = ledger.locator("tbody tr").filter({ hasText: reference.toLowerCase() });
+    const signedUrl = await row.getByRole("link", { name: "Tải chứng từ riêng", exact: true }).getAttribute("href"); expect(signedUrl).toBeTruthy();
     const downloaded = await page.request.get(signedUrl!); expect(downloaded.ok()).toBe(true); expect(createHash("sha256").update(await downloaded.body()).digest("hex")).toBe(entry.data!.evidence_sha256);
     const publicFile = await page.request.get(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/finance-evidence/${entry.data!.evidence_path}`); expect(publicFile.ok()).toBe(false);
-    await ledger.getByText("Thêm bút toán đảo", { exact: true }).click(); await ledger.getByLabel("Lý do điều chỉnh").fill("SYNTHETIC reversal acceptance test"); await ledger.getByRole("checkbox").check(); await ledger.getByRole("button", { name: "Xác nhận điều chỉnh", exact: true }).click();
-    await expect(ledger).toContainText("SYNTHETIC reversal acceptance test");
+    await row.getByText("Thêm bút toán đảo", { exact: true }).click();
+    await row.getByLabel("Lý do điều chỉnh").fill(`SYNTHETIC reversal acceptance test ${run}`);
+    await row.getByRole("checkbox").check();
+    await row.getByRole("button", { name: "Xác nhận điều chỉnh", exact: true }).click();
+    await expect(ledger).toContainText(`SYNTHETIC reversal acceptance test ${run}`);
     expect((await setup.from("finance_entries").select("id").eq("reverses_id", entry.data!.id)).data).toHaveLength(1);
     await mkdir("test-results/chat-proof", { recursive: true });
     for (const width of [1440, 390]) { await page.setViewportSize({ width, height: 1000 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await page.screenshot({ path: `test-results/chat-proof/final-live-admin-${width}.png`, fullPage: true }); }

@@ -31,29 +31,37 @@ export default function ChatComposer({ traineeId, refreshAutomatically }: { trai
   useEffect(() => {
     if (!refreshAutomatically) return;
     const refresh = () => { if (document.visibilityState === "visible") router.refresh(); };
-    const timer = setInterval(refresh, 15000);
+    const timer = setInterval(refresh, 5000);
     window.addEventListener("focus", refresh); document.addEventListener("visibilitychange", refresh);
     return () => { clearInterval(timer); window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); };
   }, [refreshAutomatically, router]);
   return <div className="chat-composer">
-    <button type="button" className="workspace-inline-link" onClick={() => router.refresh()}>Cập nhật cuộc trò chuyện</button>
     <form action={action} onReset={onReset}>
-      <ComposerFields body={body} nonce={nonce} state={state} setBody={setBody} renewNonce={() => setNonce(crypto.randomUUID())} />
+      <ComposerFields
+        body={body}
+        nonce={nonce}
+        state={state}
+        setBody={setBody}
+        renewNonce={() => setNonce(crypto.randomUUID())}
+        onRefresh={() => router.refresh()}
+      />
     </form>
   </div>;
 }
 
-function ComposerFields({body, nonce, state, setBody, renewNonce}: {
-  body: string; nonce: string; state: ChatState; setBody: (value:string) => void; renewNonce: () => void;
+function ComposerFields({body, nonce, state, setBody, renewNonce, onRefresh}: {
+  body: string; nonce: string; state: ChatState; setBody: (value:string) => void; renewNonce: () => void; onRefresh: () => void;
 }) {
   const {pending} = useFormStatus();
   return <fieldset disabled={pending || !nonce}>
     <input type="hidden" name="clientMessageId" value={nonce} />
     <label htmlFor="chat-message">Tin nhắn</label>
-    <textarea id="chat-message" name="body" value={body} onChange={event => setBody(event.target.value)} maxLength={4000} required rows={3} aria-describedby="chat-help" />
-    <p id="chat-help">Tối đa 4.000 ký tự. Tin nhắn chỉ hiển thị cho PT và học viên đang liên kết. Chưa hỗ trợ ảnh hoặc gửi thông báo ngoài ứng dụng.</p>
+    <textarea id="chat-message" name="body" value={body} onChange={event => setBody(event.target.value)} maxLength={4000} required rows={3} />
     {state.notice && <p role={state.status === "error" ? "alert" : "status"}>{state.notice}</p>}
     {state.conflict && <button type="button" className="workspace-button workspace-button-secondary" onClick={renewNonce}>Bắt đầu lượt gửi mới</button>}
-    <SubmitButton idle="Gửi tin nhắn" pending="Đang gửi…" />
+    <div className="chat-composer-actions">
+      <button type="button" className="fs-pill-link" onClick={onRefresh}>Cập nhật cuộc trò chuyện</button>
+      <SubmitButton idle="Gửi tin nhắn" pending="Đang gửi…" />
+    </div>
   </fieldset>;
 }

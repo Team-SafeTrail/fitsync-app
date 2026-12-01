@@ -130,7 +130,7 @@ test("PT invites a trainee, verifies InBody data, and isolation holds on desktop
   await expect(outsiderPage).toHaveURL(/\/workspace$/);
   const deniedResponse = await outsiderPage.goto(traineePath!);
   expect(deniedResponse?.status()).toBe(404);
-  await expect(outsiderPage.getByRole("heading", { name: "Đường dẫn này chưa có trong hành trình." })).toBeVisible();
+  await expect(outsiderPage.getByRole("heading", { name: "Không tìm thấy trang" })).toBeVisible();
 
   expect(runtimeErrors).toEqual([]);
   await Promise.all([ptContext.close(), traineeContext.close(), outsiderContext.close()]);

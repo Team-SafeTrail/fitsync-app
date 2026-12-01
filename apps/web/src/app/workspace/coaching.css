@@ -3,12 +3,12 @@
 .workspace-primary-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; margin:20px 0; }
 .workspace-primary-actions>a { min-height:44px; display:inline-flex; align-items:center; }
 .workspace-main :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea) { border-color:var(--color-border-strong); }
-.coaching-page-header { display:flex; justify-content:space-between; align-items:end; gap:24px; margin-bottom:36px; }
-.coaching-page-header h1 { font:600 clamp(28px,3vw,40px)/1.2 var(--font-display); letter-spacing:-.04em; margin:14px 0; }
+.coaching-page-header { display:flex; justify-content:space-between; align-items:center; gap:20px; margin-bottom:24px; }
+.coaching-page-header h1 { font:600 clamp(28px,3vw,40px)/1.2 var(--font-display); letter-spacing:-.04em; margin:0; }
 .coaching-page-header p { color:var(--color-text-secondary); line-height:1.7; max-width:65ch; }
-.coaching-page-header>.workspace-button { flex:none; gap:10px; }
+.coaching-page-header>.workspace-button { flex:none; gap:8px; }
 .coaching-today-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,310px); gap:36px; }
-.coaching-schedule-summary { padding:24px 0; margin:0 0 28px; border-block:1px solid var(--color-border-default); }
+.coaching-schedule-summary { padding:20px; margin:0; border-block:1px solid var(--color-border-default); }
 .coaching-schedule-summary h2,.coaching-attention h2,.coaching-context-section h2 { font-size:24px; font-weight:600; letter-spacing:-.03em; }
 .coaching-schedule-summary .workspace-section-heading { margin-bottom:20px; }
 .coaching-schedule-summary .workspace-section-heading>a { display:inline-flex; align-items:center; gap:6px; min-height:40px; font-size:14px; }

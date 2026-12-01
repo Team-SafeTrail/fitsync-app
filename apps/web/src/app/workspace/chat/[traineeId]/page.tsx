@@ -37,7 +37,6 @@ export default async function ConversationPage({ params: route, searchParams: qu
 
       <header className="coaching-page-header" style={{ marginBottom: "16px" }}>
         <div>
-          <p className="workspace-kicker">Trao đổi riêng · Giờ Việt Nam</p>
           <h1>{viewer.profile.role === "pt" ? `Trao đổi với ${trainee.display_name}` : "Trao đổi với PT của bạn"}</h1>
         </div>
       </header>
@@ -46,7 +45,6 @@ export default async function ConversationPage({ params: route, searchParams: qu
         <MessageHistory context={context} cursor={cursor} />
       </Suspense>
       <ChatComposer key={trainee.id} traineeId={trainee.id} refreshAutomatically={!cursor} />
-      <p className="chat-refresh-note">Tự cập nhật mỗi 15 giây khi đang mở.</p>
     </main>
   );
 }

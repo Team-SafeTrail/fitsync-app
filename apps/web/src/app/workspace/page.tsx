@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import ProgressHistory from "@/components/workspace/ProgressHistory";
 import { Suspense } from "react";
 import CoachingProfileContext from "@/components/workspace/CoachingProfileContext";
@@ -111,7 +112,6 @@ export default async function WorkspacePage({ searchParams: searchParamsPromise 
                 <section className="workspace-record-list" aria-labelledby="trainee-activity-title" style={{ marginTop: 0 }}>
                   <div className="workspace-section-heading">
                     <div>
-                      <p className="workspace-kicker">Nhịp hằng ngày</p>
                       <h2 id="trainee-activity-title">Lịch sử check-in</h2>
                     </div>
                     <span className="workspace-badge">{checkins.length} ngày</span>
@@ -138,7 +138,6 @@ export default async function WorkspacePage({ searchParams: searchParamsPromise 
             <section className="workspace-record-list" aria-labelledby="trainee-records-title" style={{ marginTop: 0 }}>
               <div className="workspace-section-heading">
                 <div>
-                  <p className="workspace-kicker">InBody</p>
                   <h2 id="trainee-records-title">Kết quả InBody gần nhất</h2>
                 </div>
                 <Link href="/workspace/progress" prefetch={true} className="fs-pill-link is-brand">
@@ -159,6 +158,10 @@ export default async function WorkspacePage({ searchParams: searchParamsPromise 
         )}
       </main>
     );
+  }
+
+  if (viewer.profile.role === "admin") {
+    redirect("/admin");
   }
 
   if (viewer.profile.role !== "pt") {
@@ -187,7 +190,6 @@ export default async function WorkspacePage({ searchParams: searchParamsPromise 
     <main id="main-content" className="workspace-main">
       <header className="workspace-page-heading" style={{ marginBottom: "24px" }}>
         <div>
-          <p className="workspace-kicker">Danh bạ PT</p>
           <h1>Chào {viewer.profile.display_name}</h1>
           <div className="workspace-primary-actions">
             <OpenCreateTraineeButton />
@@ -201,21 +203,10 @@ export default async function WorkspacePage({ searchParams: searchParamsPromise 
         </div>
       </header>
 
-      {trainees.length === 0 && (
-        <section className="workspace-getting-started" aria-labelledby="getting-started-title" style={{ marginBottom: "24px" }}>
-          <div><p className="workspace-kicker">Bắt đầu</p><h2 id="getting-started-title">3 bước nhanh</h2></div>
-          <ol>
-            <li className="is-current"><span>01</span><div><strong>Tạo hồ sơ</strong><small>Thêm thông tin &amp; gói buổi.</small></div></li>
-            <li><span>02</span><div><strong>Gửi link mời</strong><small>Học viên tự kích hoạt.</small></div></li>
-            <li><span>03</span><div><strong>Xác nhận InBody</strong><small>Lưu chỉ số chính thức.</small></div></li>
-          </ol>
-        </section>
-      )}
-
       {warningTrainees.length > 0 && (
         <section className="workspace-warning-queue" aria-labelledby="warning-queue-title" data-testid="warning-queue" style={{ marginBottom: "24px" }}>
           <div className="workspace-section-heading">
-            <div><p className="workspace-kicker">Cần theo dõi</p><h2 id="warning-queue-title">Hơn 3 ngày chưa check-in</h2></div>
+            <div><h2 id="warning-queue-title">Hơn 3 ngày chưa check-in</h2></div>
             <p>FitSync chỉ chuẩn bị thao tác. Không có tin nhắn nào được tự động gửi.</p>
             <span className="workspace-badge">{warningTrainees.length} học viên</span>
           </div>
@@ -244,7 +235,7 @@ export default async function WorkspacePage({ searchParams: searchParamsPromise 
 
       <section className="workspace-roster" aria-labelledby="roster-title" style={{ marginTop: 0 }}>
         <div className="workspace-section-heading">
-          <div><p className="workspace-kicker">Hồ sơ &amp; hoạt động</p><h2 id="roster-title">Học viên của bạn</h2></div>
+          <div><h2 id="roster-title">Học viên của bạn</h2></div>
           <p>{trainees.length === 0 ? "Chưa có học viên." : `${linkedCount}/${trainees.length} đã kết nối · ${pendingCount} đang chờ`}</p>
         </div>
 

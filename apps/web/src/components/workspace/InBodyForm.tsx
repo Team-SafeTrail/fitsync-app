@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useActionState } from "react";
-import { CheckCircle2, Info, Ruler, Camera, AlertTriangle, Loader2, Image as ImageIcon } from "lucide-react";
+import { CheckCircle2, Ruler, Camera, AlertTriangle, Loader2, Image as ImageIcon } from "lucide-react";
 import { submitInBodyForm } from "@/features/workspace/actions";
 import { startOcrAttempt, getOcrAttemptSignedUrl } from "@/features/workspace/ocr-actions";
 import { initialWorkspaceActionState, type WorkspaceActionState } from "@/features/workspace/action-state";
@@ -15,7 +15,17 @@ function ErrorText({ error }: { error?: string }) {
   return error ? <span className="workspace-field-error">{error}</span> : null;
 }
 
-export default function InBodyForm({ traineeId,savedMessage }: { traineeId: string;savedMessage?:string }) {
+export default function InBodyForm({
+  traineeId,
+  savedMessage,
+  allowMockScenario = false,
+  ocrAvailable = true,
+}: {
+  traineeId: string;
+  savedMessage?: string;
+  allowMockScenario?: boolean;
+  ocrAvailable?: boolean;
+}) {
   const boundAction = submitInBodyForm.bind(null, traineeId);
   const { ref: formRef, onReset } = usePreservedForm();
   const [state, action, isPending] = useActionState(async (previous: WorkspaceActionState, form: FormData): Promise<WorkspaceActionState> => {
@@ -91,7 +101,7 @@ export default function InBodyForm({ traineeId,savedMessage }: { traineeId: stri
     
     const formData = new FormData();
     formData.append("file", file);
-    if (process.env.NEXT_PUBLIC_E2E_TEST === "true") {
+    if (allowMockScenario) {
       const ms = document.querySelector<HTMLInputElement>('input[name="mockScenario"]')?.value;
       if (ms) formData.append("mockScenario", ms);
     }
@@ -130,10 +140,8 @@ export default function InBodyForm({ traineeId,savedMessage }: { traineeId: stri
     <section className="workspace-panel" aria-labelledby="inbody-form-title">
       <div className="workspace-section-heading">
         <div>
-          <p className="workspace-kicker">Bản ghi mới</p>
           <h2 id="inbody-form-title">Xác nhận năm chỉ số InBody</h2>
         </div>
-        <p><Info size={15} /> Nhập từ phiếu InBody, sau đó kiểm tra lại trước khi xác nhận.</p>
       </div>
       
       {(currentState.message||savedMessage) && <p className={`workspace-alert is-${currentState.status==="idle"?"success":currentState.status}`} role={currentState.status === "error" ? "alert" : "status"}>{currentState.message||savedMessage}</p>}
@@ -151,11 +159,15 @@ export default function InBodyForm({ traineeId,savedMessage }: { traineeId: stri
           <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", color: "var(--color-text-secondary)" }}>
             <Loader2 size={16} className="animate-spin" /> Đang tải lên và xử lý ảnh...
           </div>
-        ) : (
+        ) : ocrAvailable ? (
           <label className="workspace-field" style={{ display: "inline-block", width: "auto", cursor: "pointer" }}>
             <span className="sr-only">Tải ảnh lên</span>
             <input type="file" accept="image/jpeg, image/png, image/webp" capture="environment" disabled={isPending||preparingNext} onChange={handleFileUpload} />
           </label>
+        ) : (
+          <p className="workspace-helper" style={{ margin: 0 }}>
+            Nhà cung cấp OCR tự động chưa được kích hoạt tại môi trường này. Hãy nhập tay các chỉ số ở biểu mẫu bên dưới.
+          </p>
         )}
 
         {ocrStatus === "error" && (
@@ -196,7 +208,6 @@ export default function InBodyForm({ traineeId,savedMessage }: { traineeId: stri
         )}
         <fieldset className="workspace-fieldset workspace-field-wide">
           <legend><Ruler size={16} /> Chỉ số đo {ocrStatus === "success" && <span style={{fontSize: '0.8rem', color: 'var(--accent-primary)'}}>(Bản nháp OCR)</span>}</legend>
-          <p className="workspace-helper">FitSync sẽ đối chiếu giới hạn và sự nhất quán giữa cân nặng, khối mỡ và tỷ lệ mỡ.</p>
           <div className="workspace-metric-fields" key={attemptId || 'manual'}>
             <label className="workspace-field" htmlFor="weight-kg">
               <span>Cân nặng (kg)</span>
@@ -228,7 +239,6 @@ export default function InBodyForm({ traineeId,savedMessage }: { traineeId: stri
 
         <fieldset className="workspace-fieldset workspace-field-wide">
           <legend>Mục tiêu dinh dưỡng, bản nháp coaching</legend>
-          <p className="workspace-helper">Các giá trị này có thể chỉnh lại sau. Đây không phải chỉ định y khoa.</p>
           <div className="workspace-metric-fields nutrition">
             <label className="workspace-field" htmlFor="target-calories"><span>Năng lượng (kcal)</span><input id="target-calories" name="targetCalories" type="number" min={800} max={6000} step={1} /></label>
             <label className="workspace-field" htmlFor="target-protein"><span>Protein (g)</span><input id="target-protein" name="targetProteinGrams" type="number" min={0} max={500} step={1} /></label>

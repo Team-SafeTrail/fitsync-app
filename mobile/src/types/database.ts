@@ -53,6 +53,17 @@ export type AssignedCoachIdentityRow = {
   display_name: string;
 };
 
+export type CoachingMessageRow = {
+  id: string;
+  trainee_id: string;
+  pt_id: string;
+  learner_id: string;
+  sender_id: string;
+  client_message_id: string;
+  body: string;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -72,6 +83,12 @@ export type Database = {
         Row: CheckinRow;
         Insert: Partial<CheckinRow> & { trainee_id: string; local_checkin_date: string };
         Update: Partial<CheckinRow>;
+        Relationships: [];
+      };
+      coaching_messages: {
+        Row: CoachingMessageRow;
+        Insert: Omit<CoachingMessageRow, "id" | "created_at">;
+        Update: Partial<CoachingMessageRow>;
         Relationships: [];
       };
     };

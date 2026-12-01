@@ -15,6 +15,7 @@ import SessionBalanceForm from "@/components/workspace/SessionBalanceForm";
 import SessionHistory from "@/components/workspace/SessionHistory";
 import { isCheckinWarningDue } from "@/features/engagement/calendar";
 import { prepareFollowUp } from "@/features/engagement/follow-up";
+import { createDefaultOcrAdapter } from "@/features/workspace/ocr-adapter";
 import { getPtTrainee, getWorkspaceViewer } from "@/features/workspace/data";
 
 const goals = { fat_loss: "Giảm mỡ", muscle_gain: "Tăng cơ", recomp: "Tái cấu trúc cơ thể" };
@@ -75,7 +76,6 @@ export default async function TraineeDetailPage({ params: route, searchParams: q
       <section className="workspace-record-list" aria-labelledby="checkin-history-title" style={{ marginTop: 0 }}>
         <div className="workspace-section-heading">
           <div>
-            <p className="workspace-kicker">Nhật ký</p>
             <h2 id="checkin-history-title">Check-in của học viên</h2>
           </div>
           <span className="workspace-badge">{checkins.length} ngày</span>
@@ -132,10 +132,18 @@ export default async function TraineeDetailPage({ params: route, searchParams: q
     </Suspense>
   );
 
+  const isTestOcrRuntime = process.env.NODE_ENV === "test" || process.env.NEXT_PUBLIC_E2E_TEST === "true";
+  const ocrAvailable = createDefaultOcrAdapter().available || isTestOcrRuntime;
+
   const intake = (
     <section id="intake">
       {trainee.profile_id ? (
-        <InBodyForm traineeId={trainee.id} savedMessage={savedMessage} />
+        <InBodyForm
+          traineeId={trainee.id}
+          savedMessage={savedMessage}
+          allowMockScenario={isTestOcrRuntime}
+          ocrAvailable={ocrAvailable}
+        />
       ) : (
         <section className="workspace-empty compact">
           <CircleUserRound size={28} />
@@ -157,7 +165,6 @@ export default async function TraineeDetailPage({ params: route, searchParams: q
 
       <header className="workspace-page-heading trainee-detail-heading" style={{ marginBottom: "16px" }}>
         <div>
-          <p className="workspace-kicker">Hồ sơ học viên</p>
           <h1>{trainee.display_name}</h1>
         </div>
         <span className={`workspace-badge ${trainee.profile_id ? "is-verified" : "is-pending"}`}>

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, Check, Crown, Sparkles } from "lucide-react";
 import { getWorkspaceViewer } from "@/features/workspace/data";
 import { createClient } from "@/lib/supabase/server";
+import CopyInvitationButton from "@/components/workspace/CopyInvitationButton";
 import UpgradeForm from "@/components/workspace/UpgradeForm";
 
 export default async function BillingPage() {
@@ -22,9 +23,7 @@ export default async function BillingPage() {
 
       <header className="coaching-page-header">
         <div>
-          <p className="workspace-kicker">Gói dịch vụ</p>
           <h1>Gói FitSync của PT</h1>
-          <p>Quản lý hạn mức học viên và yêu cầu nâng cấp gói Pro.</p>
         </div>
         <span className={`workspace-badge ${isPro ? "is-verified" : "is-pending"}`}>
           <Crown size={14} /> {isPro ? "Đang dùng Pro" : "Đang dùng Free"}
@@ -89,13 +88,21 @@ export default async function BillingPage() {
           <h2 style={{ margin: "0 0 10px", fontSize: "17px" }}>Yêu cầu gần đây</h2>
           {requests?.length ? (
             <ul className="fs-request-list">
-              {requests.map((r) => (
-                <li key={r.id} className="fs-request-row">
-                  <code>{r.id.slice(0, 8)}…</code>
-                  <span className="workspace-badge">{r.state}</span>
-                  <strong>{r.amount_vnd.toLocaleString("vi-VN")}đ</strong>
-                </li>
-              ))}
+              {requests.map((r) => {
+                const transferCode = `FITSYNC-${r.id.slice(0, 8).toUpperCase()}`;
+                return (
+                  <li key={r.id} className="fs-request-row" style={{ flexWrap: "wrap", gap: "8px" }}>
+                    <code>{transferCode}</code>
+                    <span className="workspace-badge">{r.state}</span>
+                    <strong>{r.amount_vnd.toLocaleString("vi-VN")}đ</strong>
+                    <CopyInvitationButton
+                      value={transferCode}
+                      label="Sao chép mã CK"
+                      className="fs-pill-link"
+                    />
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p style={{ margin: 0, fontSize: "13.5px", color: "var(--color-text-secondary)" }}>

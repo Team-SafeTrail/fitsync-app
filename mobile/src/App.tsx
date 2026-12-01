@@ -16,6 +16,7 @@ import {
   getSupabaseClient,
   getSupabaseConfigStatus,
 } from "./lib/supabase";
+import { ChatScreen } from "./screens/ChatScreen";
 import { CheckinScreen } from "./screens/CheckinScreen";
 import { SignInScreen } from "./screens/SignInScreen";
 import { TodayScreen, type TodayNotice } from "./screens/TodayScreen";
@@ -23,7 +24,7 @@ import { colors, fonts, radius, spacing } from "./theme/tokens";
 
 void SplashScreen.preventAutoHideAsync();
 
-type AppScreen = "signin" | "today" | "checkin";
+type AppScreen = "signin" | "today" | "checkin" | "chat";
 type LoadedTodayState = Exclude<TraineeTodayState, { kind: "session_expired" }>;
 
 function ConfigBlockedView({ message }: { message: string }) {
@@ -235,6 +236,30 @@ function AuthenticatedApp({ supabaseUrl }: { supabaseUrl: string }) {
     );
   }
 
+  if (screen === "chat" && todayState?.kind === "active") {
+    return (
+      <ChatScreen
+        traineeId={todayState.trainee.id}
+        ptId={todayState.trainee.assigned_pt_id}
+        learnerId={todayState.profile.id}
+        coachName={todayState.coachName}
+        onBack={() => setScreen("today")}
+        onSessionExpired={(message) => {
+          void handleSessionExpired(message);
+        }}
+        onAccessDenied={(message) => {
+          setTodayNotice({
+            tone: "warning",
+            title: "Không thể mở cuộc trò chuyện",
+            message,
+          });
+          setScreen("today");
+          void refreshToday(false);
+        }}
+      />
+    );
+  }
+
   return (
     <TodayScreen
       todayState={todayState}
@@ -249,6 +274,10 @@ function AuthenticatedApp({ supabaseUrl }: { supabaseUrl: string }) {
       onOpenCheckin={() => {
         setTodayNotice(null);
         setScreen("checkin");
+      }}
+      onOpenChat={() => {
+        setTodayNotice(null);
+        setScreen("chat");
       }}
       onSignOut={() => {
         void handleSignOut();

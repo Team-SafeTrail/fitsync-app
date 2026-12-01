@@ -26,9 +26,7 @@ export default async function LearnerProgressPage() {
 
       <header className="coaching-page-header">
         <div>
-          <p className="workspace-kicker">Chỉ số thể chất</p>
           <h1>Tiến trình của bạn.</h1>
-          <p>Lịch sử đo InBody đã được PT xác nhận theo thời gian.</p>
         </div>
         <span className="workspace-badge is-verified">{records.length} bản ghi</span>
       </header>
@@ -44,7 +42,6 @@ export default async function LearnerProgressPage() {
           <section className="workspace-record-list" aria-label="Lịch sử chỉ số đã xác nhận">
             <div className="workspace-section-heading">
               <div>
-                <p className="workspace-kicker">Chi tiết từng lần đo</p>
                 <h2>Lịch sử bản ghi</h2>
               </div>
               <p>{records.length} bản ghi đã duyệt</p>

@@ -44,7 +44,7 @@ select lives_ok($$select public.reverse_finance_entry((select id from public.fin
 select is((public.get_admin_overview()->>'recordedRevenueVnd')::bigint,0::bigint,'Reversal removes revenue');
 select is((public.get_admin_overview()->>'paidCustomers')::integer,0,'Reversed payment does not count payer');
 select is((select state from public.billing_requests where customer_id='85000000-0000-0000-0000-000000000002'),'reversed','Reversed payment is visible on billing request');
-select is((select count(*)::integer from public.finance_entries),2,'Original and reversal both retained');
+select is((select count(*)::integer from public.finance_entries where actor_id='85000000-0000-0000-0000-000000000001'),2,'Original and reversal both retained');
 select throws_ok($$select public.reverse_finance_entry((select id from public.finance_entries where bank_reference='unit-ref-1'),'cc000000-0000-0000-0000-000000000021','Second reversal fixture')$$,'23505',null,'Cannot reverse twice');
 select * from finish();
 rollback;

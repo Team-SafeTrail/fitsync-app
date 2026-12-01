@@ -76,20 +76,17 @@ async function CalendarContent({ viewer, week, selected, saved }: { viewer: NonN
     <>
       <header className="calendar-heading">
         <div>
-          <p className="workspace-kicker">Lịch đồng bộ · UTC+7</p>
           <h1>Lịch tập, cùng một nhịp.</h1>
-          <p>{isPt ? "Xếp lịch hẹn và xử lý yêu cầu đổi lịch." : "Theo dõi buổi tập hoặc đề nghị đổi giờ khi cần."}</p>
         </div>
       </header>
 
       <nav className="calendar-week-nav" aria-label="Chọn tuần">
         <Link href={`/workspace/calendar?week=${week.previous}`} aria-label="Tuần trước" className="fs-pill-link">← Tuần trước</Link>
-        <div>
-          <strong>Tuần từ {week.monday.split("-").reverse().join("/")}</strong>
-          <span>Đặt lịch không tự trừ buổi PT</span>
+        <strong className="calendar-week-title">Tuần từ {week.monday.split("-").reverse().join("/")}</strong>
+        <div className="calendar-week-actions">
+          <Link href="/workspace/calendar" className="fs-pill-link is-brand">Tuần này</Link>
+          <Link href={`/workspace/calendar?week=${week.next}`} aria-label="Tuần sau" className="fs-pill-link">Tuần sau →</Link>
         </div>
-        <Link href={`/workspace/calendar?week=${week.next}`} aria-label="Tuần sau" className="fs-pill-link">Tuần sau →</Link>
-        <Link href="/workspace/calendar" className="fs-pill-link is-brand">Tuần này</Link>
       </nav>
 
       {!appointments.error && !trainees.error && (
@@ -104,6 +101,7 @@ async function CalendarContent({ viewer, week, selected, saved }: { viewer: NonN
             );
             return {
               id: item.id,
+              traineeId: item.trainee_id,
               title: item.title,
               kind: item.kind,
               status: item.status,

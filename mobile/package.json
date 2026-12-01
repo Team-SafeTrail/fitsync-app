@@ -4,8 +4,9 @@
   "private": true,
   "main": "index.ts",
   "scripts": {
-    "start": "expo start",
-    "android": "expo run:android",
+    "reverse": "node scripts/ensure-adb-reverse.mjs",
+    "start": "node scripts/ensure-adb-reverse.mjs && expo start --localhost --port 8081",
+    "android": "node scripts/ensure-adb-reverse.mjs && expo run:android",
     "prebuild:android": "expo prebuild --platform android",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

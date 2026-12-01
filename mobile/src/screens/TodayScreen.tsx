@@ -15,6 +15,7 @@ import {
   CalendarIcon,
   CheckCircleIcon,
   LogOutIcon,
+  MessageCircleIcon,
   RefreshIcon,
 } from "../components/Icons";
 import { InlineBanner } from "../components/InlineBanner";
@@ -42,6 +43,7 @@ type TodayScreenProps = {
   signingOut: boolean;
   onRefresh: () => void;
   onOpenCheckin: () => void;
+  onOpenChat: () => void;
   onSignOut: () => void;
   onDismissNotice: () => void;
 };
@@ -55,6 +57,7 @@ export function TodayScreen({
   signingOut,
   onRefresh,
   onOpenCheckin,
+  onOpenChat,
   onSignOut,
   onDismissNotice,
 }: TodayScreenProps) {
@@ -198,13 +201,28 @@ export function TodayScreen({
                     PT đồng hành: {todayState.coachName}
                   </Text>
                 ) : null}
-                <View style={styles.sessionPill}>
-                  <Text style={styles.sessionCount}>
-                    {todayState.trainee.remaining_sessions}
-                  </Text>
-                  <Text style={styles.sessionLabel}>
-                    buổi PT còn lại / {todayState.trainee.total_sessions}
-                  </Text>
+                <View style={styles.identityMetaRow}>
+                  <View style={styles.sessionPill}>
+                    <Text style={styles.sessionCount}>
+                      {todayState.trainee.remaining_sessions}
+                    </Text>
+                    <Text style={styles.sessionLabel}>
+                      buổi PT còn lại / {todayState.trainee.total_sessions}
+                    </Text>
+                  </View>
+
+                  <Pressable
+                    onPress={onOpenChat}
+                    accessibilityRole="button"
+                    accessibilityLabel="Trao đổi với PT"
+                    style={({ pressed }) => [
+                      styles.chatShortcutButton,
+                      pressed && styles.buttonPressed,
+                    ]}
+                  >
+                    <MessageCircleIcon size={16} color={colors.onBrand} />
+                    <Text style={styles.chatShortcutLabel}>Trao đổi với PT</Text>
+                  </Pressable>
                 </View>
               </View>
 
@@ -342,6 +360,32 @@ export function TodayScreen({
           ) : null}
         </View>
       </ScrollView>
+
+      {todayState?.kind === "active" ? (
+        <View
+          style={[
+            styles.bottomBar,
+            { paddingBottom: Math.max(insets.bottom, spacing.sm) },
+          ]}
+        >
+          <View style={[styles.bottomNavItem, styles.bottomNavItemActive]}>
+            <CalendarIcon size={18} color={colors.forest} />
+            <Text style={styles.bottomNavLabelActive}>Hôm nay</Text>
+          </View>
+          <Pressable
+            onPress={onOpenChat}
+            accessibilityRole="button"
+            accessibilityLabel="Mở Trao đổi với PT"
+            style={({ pressed }) => [
+              styles.bottomNavItem,
+              pressed && styles.buttonPressed,
+            ]}
+          >
+            <MessageCircleIcon size={18} color={colors.textSecondary} />
+            <Text style={styles.bottomNavLabel}>Trao đổi</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -458,7 +502,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   sessionPill: {
-    marginTop: spacing.xs,
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "baseline",
@@ -469,6 +512,58 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+  },
+  identityMetaRow: {
+    marginTop: spacing.xs,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  chatShortcutButton: {
+    minHeight: touchTarget.minSize,
+    paddingHorizontal: spacing.base,
+    borderRadius: radius.pill,
+    backgroundColor: colors.forest,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  chatShortcutLabel: {
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    color: colors.onBrand,
+  },
+  bottomBar: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+  },
+  bottomNavItem: {
+    flex: 1,
+    minHeight: touchTarget.minSize,
+    borderRadius: radius.pill,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.xs,
+  },
+  bottomNavItemActive: {
+    backgroundColor: colors.surfaceMuted,
+  },
+  bottomNavLabel: {
+    fontFamily: fonts.medium,
+    fontSize: 14,
+    color: colors.textSecondary,
+  },
+  bottomNavLabelActive: {
+    fontFamily: fonts.semiBold,
+    fontSize: 14,
+    color: colors.forest,
   },
   sessionCount: {
     fontFamily: fonts.bold,

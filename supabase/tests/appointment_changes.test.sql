@@ -28,7 +28,7 @@ select is(has_table_privilege('anon','public.appointment_events','SELECT'),false
 select is(has_table_privilege('authenticated','public.appointment_change_requests','INSERT'),false,'requests cannot bypass RPC');
 select is(has_table_privilege('authenticated','public.appointment_events','UPDATE'),false,'audit append only');
 select is(has_column_privilege('authenticated','public.coaching_appointments','version','UPDATE'),false,'cannot forge version');
-select is((select count(*) from public.appointment_events),2::bigint,'new bookings are audited');
+select is((select count(*) from public.appointment_events where appointment_id in ('af000000-0000-0000-0000-000000000001','af000000-0000-0000-0000-000000000002')),2::bigint,'new bookings are audited');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','74000000-0000-0000-0000-000000000002',true);
 select results_eq('select count(*) from public.appointment_events',array[0::bigint],'outsider cannot read event history');

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Activity, BadgeCheck, UserRoundCheck, Users, TrendingUp } from "lucide-react";
 import type { AdminSnapshot } from "@/features/admin/live-data";
 import { simulationSummary } from "@/features/admin/simulation-summary";
@@ -55,8 +56,17 @@ export default function AdminOverviewView({ snapshot: s }: { snapshot: AdminSnap
           {s.billingRequests.length ? (
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "10px" }}>
               {s.billingRequests.map((b) => (
-                <li key={b.id} style={{ padding: "12px 14px", background: "var(--color-surface-muted)", borderRadius: "10px", fontSize: "0.9rem" }}>
-                  <strong>{s.users.find((u) => u.id === b.customer_id)?.display_name ?? b.customer_id}</strong>: {money(b.amount_vnd)} · <span className="admin-status-badge pending">{b.state}</span> · {date(b.created_at)}
+                <li key={b.id} style={{ padding: "12px 14px", background: "var(--color-surface-muted)", borderRadius: "10px", fontSize: "0.9rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                  <span>
+                    <strong>{s.users.find((u) => u.id === b.customer_id)?.display_name ?? b.customer_id}</strong>: {money(b.amount_vnd)} · <span className="admin-status-badge pending">{b.state}</span> · {date(b.created_at)}
+                  </span>
+                  <Link
+                    href={`/admin/transactions?customer=${encodeURIComponent(b.customer_id)}&request=${encodeURIComponent(b.id)}`}
+                    className="admin-btn admin-btn-secondary"
+                    style={{ padding: "4px 10px", fontSize: "0.8rem" }}
+                  >
+                    Đối soát
+                  </Link>
                 </li>
               ))}
             </ul>

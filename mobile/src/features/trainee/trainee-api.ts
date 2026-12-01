@@ -85,6 +85,9 @@ export function mapSignInErrorMessage(error: AuthError | ErrorLike): string {
   if (
     msg.includes("network request failed") ||
     msg.includes("failed to fetch") ||
+    msg.includes("fetch failed") ||
+    msg.includes("connectexception") ||
+    msg.includes("econnrefused") ||
     msg.includes("abort")
   ) {
     return "Không kết nối được tới Supabase local (127.0.0.1:54321). Kiểm tra Docker/Supabase và lệnh adb reverse tcp:54321 tcp:54321.";

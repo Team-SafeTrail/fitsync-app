@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isInvitationToken } from "@/features/invitations/token";
 import { sanitizeRedirectPath } from "@/lib/redirect";
 
 function text(formData: FormData, key: string) {
@@ -98,11 +99,32 @@ export async function updatePassword(formData: FormData) {
     authRedirect("/update-password", "error", "Không thể cập nhật mật khẩu. Vui lòng thử lại.");
   }
 
+  const { data: userData } = await supabase.auth.getUser();
+  if (userData.user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", userData.user.id)
+      .maybeSingle();
+    if (profile?.role === "admin") {
+      authRedirect("/admin", "message", "Đã cập nhật mật khẩu thành công.");
+    }
+  }
+
   authRedirect("/workspace", "message", "Đã cập nhật mật khẩu thành công.");
 }
 
 export async function logout() {
   const supabase = (await createClient());
   await supabase.auth.signOut();
+  redirect("/login");
+}
+
+export async function signOutForInvitation(rawToken: string) {
+  const supabase = (await createClient());
+  await supabase.auth.signOut();
+  if (isInvitationToken(rawToken)) {
+    redirect(`/invite/${encodeURIComponent(rawToken)}`);
+  }
   redirect("/login");
 }

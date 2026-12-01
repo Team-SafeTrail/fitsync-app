@@ -91,7 +91,6 @@ function Fields({
   const traineeInputId = `${prefix}appointment-trainee`;
   const titleInputId = `${prefix}appointment-title`;
   const kindInputId = `${prefix}appointment-kind`;
-  const timezoneId = `${prefix}appointment-timezone`;
   const startInputId = `${prefix}appointment-start`;
   const endInputId = `${prefix}appointment-end`;
 
@@ -117,21 +116,19 @@ function Fields({
         <option value="training">Buổi tập</option>
         <option value="consultation">Tư vấn</option>
       </select>
-      <p id={timezoneId} className="appointment-timezone-note">Giờ Việt Nam (UTC+7). Không bắt buộc giáo án. Mỗi cuộc hẹn tối đa 24 giờ.</p>
       <label htmlFor={startInputId}>Bắt đầu</label>
-      <input id={startInputId} name="startLocal" type="datetime-local" required defaultValue={defaultStart} aria-describedby={timezoneId} />
+      <input id={startInputId} name="startLocal" type="datetime-local" required defaultValue={defaultStart} />
       <label htmlFor={endInputId}>Kết thúc</label>
-      <input id={endInputId} name="endLocal" type="datetime-local" required defaultValue={defaultEnd} aria-describedby={timezoneId} />
+      <input id={endInputId} name="endLocal" type="datetime-local" required defaultValue={defaultEnd} />
       {state.notice && <p role={state.status === "error" ? "alert" : "status"}>{state.notice}</p>}
       {state.conflict && (
         <button type="button" className="workspace-inline-link" onClick={renewNonce}>Bắt đầu lượt đặt mới</button>
       )}
       {onCancel ? (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "12px", marginTop: "18px" }}>
+        <div className="appointment-modal-actions">
           <button
             type="button"
-            className="workspace-inline-link"
-            style={{ padding: "8px 18px", borderRadius: "999px", background: "#f3f5f4", color: "#143e38", border: "1px solid var(--color-border-default)", cursor: "pointer", fontSize: "14px", fontWeight: 500 }}
+            className="workspace-button workspace-button-secondary"
             onClick={onCancel}
           >
             Hủy

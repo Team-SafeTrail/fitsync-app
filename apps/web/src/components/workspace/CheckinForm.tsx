@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Camera, CheckCircle2, NotebookPen } from "lucide-react";
+import { Camera, NotebookPen } from "lucide-react";
 import { submitDailyCheckin } from "@/features/workspace/actions";
 import { initialWorkspaceActionState, type WorkspaceActionState } from "@/features/workspace/action-state";
 import SubmitButton from "./SubmitButton";
@@ -19,10 +19,8 @@ export default function CheckinForm() {
     <section className="workspace-panel workspace-checkin-panel" aria-labelledby="daily-checkin-title">
       <div className="workspace-section-heading">
         <div>
-          <p className="workspace-kicker">Hôm nay</p>
           <h2 id="daily-checkin-title">Check-in trong một phút</h2>
         </div>
-        <p><CheckCircle2 size={15} /> Một lần mỗi ngày theo giờ Việt Nam.</p>
       </div>
 
       {state.message && (

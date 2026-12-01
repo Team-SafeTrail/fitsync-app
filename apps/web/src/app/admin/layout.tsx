@@ -88,9 +88,7 @@ export default async function AdminLayout({
       <div className="admin-surface">
         <header className="admin-topbar">
           <div className="admin-topbar-title">
-            <span className="admin-topbar-eyebrow">FitSync Admin Console</span>
             <h1>Bảng điều khiển quản trị</h1>
-            <p>Theo dõi PT, học viên, bản ghi InBody và sổ thu chi đối soát thực tế.</p>
           </div>
 
           <div className="admin-topbar-actions">

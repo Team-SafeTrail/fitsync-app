@@ -6,7 +6,12 @@ import AdminTransactionsView from "@/components/admin/AdminTransactionsView";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminTransactionsPage() {
+export default async function AdminTransactionsPage({
+  searchParams: query,
+}: {
+  searchParams: Promise<{ customer?: string; request?: string }>;
+}) {
+  const searchParams = await query;
   const viewer = await getWorkspaceViewer();
   if (!viewer) {
     redirect("/login?next=/admin/transactions");
@@ -18,7 +23,11 @@ export default async function AdminTransactionsPage() {
   const { snapshot, error } = await getLiveAdminData();
 
   return snapshot ? (
-    <AdminTransactionsView snapshot={snapshot} />
+    <AdminTransactionsView
+      snapshot={snapshot}
+      prefillCustomer={searchParams.customer}
+      prefillRequest={searchParams.request}
+    />
   ) : (
     <section className="admin-section">
       <h2>Chưa tải được dữ liệu quản trị</h2>
