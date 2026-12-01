@@ -25,6 +25,7 @@ import { colors, fonts, radius, spacing } from "./theme/tokens";
 void SplashScreen.preventAutoHideAsync();
 
 type AppScreen = "signin" | "today" | "checkin" | "chat";
+type SessionScope = { userId: string };
 type LoadedTodayState = Exclude<TraineeTodayState, { kind: "session_expired" }>;
 
 function ConfigBlockedView({ message }: { message: string }) {
@@ -48,138 +49,157 @@ function AuthenticatedApp({ supabaseUrl }: { supabaseUrl: string }) {
   const [hydratingSession, setHydratingSession] = useState(true);
   const [signInNotice, setSignInNotice] = useState<string | null>(null);
 
-  const [todayState, setTodayState] = useState<LoadedTodayState | null>(null);
+  const [todayResult, setTodayResult] = useState<{
+    scope: SessionScope;
+    value: LoadedTodayState;
+  } | null>(null);
   const [todayLoading, setTodayLoading] = useState(false);
   const [todayRefreshing, setTodayRefreshing] = useState(false);
   const [todayError, setTodayError] = useState<string | null>(null);
   const [todayNotice, setTodayNotice] = useState<TodayNotice | null>(null);
   const [signingOut, setSigningOut] = useState(false);
-  const intentionalSignOutRef = useRef(false);
-  const screenRef = useRef<AppScreen>("signin");
-  screenRef.current = screen;
+  const [sessionScope, setSessionScope] = useState<SessionScope | null>(null);
+  const sessionRef = useRef<SessionScope | null>(null);
+  const todayRequestRef = useRef<object | null>(null);
+  const signingOutRef = useRef(false);
+  const todayState = todayResult?.scope === sessionScope ? todayResult.value : null;
 
-  const handleSessionExpired = useCallback(async (message: string) => {
-    try {
-      await getSupabaseClient().auth.signOut({ scope: "local" });
-    } catch {
-      // Ignore local cleanup error when session is already invalid.
-    }
-    setTodayState(null);
+  const changeSession = useCallback((userId: string | null) => {
+    if ((sessionRef.current?.userId ?? null) === userId) return;
+    const nextScope = userId === null ? null : { userId };
+    sessionRef.current = nextScope;
+    todayRequestRef.current = null;
+    setSessionScope(nextScope);
+    setTodayResult(null);
     setTodayError(null);
     setTodayNotice(null);
-    setSignInNotice(message);
-    setScreen("signin");
+    setTodayLoading(nextScope !== null);
+    setTodayRefreshing(false);
+    setScreen(nextScope ? "today" : "signin");
   }, []);
 
-  const refreshToday = useCallback(
-    async (isPullRefresh = false) => {
-      if (isPullRefresh) {
-        setTodayRefreshing(true);
+  const endSession = useCallback(async (message: string, localOnly: boolean) => {
+    if (!sessionRef.current || signingOutRef.current) return;
+    signingOutRef.current = true;
+    setSigningOut(true);
+    changeSession(null);
+    setSignInNotice(message);
+
+    try {
+      const auth = getSupabaseClient().auth;
+      if (localOnly) {
+        await auth.signOut({ scope: "local" });
       } else {
-        setTodayLoading(true);
+        const { error } = await auth.signOut();
+        if (error) await auth.signOut({ scope: "local" });
       }
+    } catch {
+      if (!localOnly) {
+        await getSupabaseClient().auth.signOut({ scope: "local" }).catch(() => {});
+      }
+    } finally {
+      signingOutRef.current = false;
+      setSigningOut(false);
+    }
+  }, [changeSession]);
+
+  const refreshToday = useCallback(
+    async (scope: SessionScope, isPullRefresh = false) => {
+      if (scope !== sessionRef.current) return;
+      const request = {};
+      todayRequestRef.current = request;
+      const isCurrent = () => scope === sessionRef.current && request === todayRequestRef.current;
+      setTodayRefreshing(isPullRefresh);
+      setTodayLoading(!isPullRefresh);
       setTodayError(null);
 
       try {
         const result = await loadTraineeToday(getSupabaseClient());
+        if (!isCurrent()) return;
         if (result.kind === "session_expired") {
-          await handleSessionExpired(
-            "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
-          );
+          await endSession("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", true);
           return;
         }
-        setTodayState(result);
+        if (result.kind !== "active" || result.profile.id === scope.userId) {
+          setTodayResult({ scope, value: result });
+        }
       } catch (err) {
+        if (!isCurrent()) return;
         setTodayError(
           err instanceof Error
             ? err.message
             : "Không thể tải dữ liệu hôm nay. Kiểm tra kết nối tới Supabase local.",
         );
       } finally {
-        setTodayLoading(false);
-        setTodayRefreshing(false);
+        if (isCurrent()) {
+          todayRequestRef.current = null;
+          setTodayLoading(false);
+          setTodayRefreshing(false);
+        }
       }
     },
-    [handleSessionExpired],
+    [endSession],
   );
+
+  useEffect(() => {
+    if (sessionScope) void refreshToday(sessionScope);
+  }, [refreshToday, sessionScope]);
 
   useEffect(() => {
     const client = getSupabaseClient();
     const detachAppState = attachSupabaseAppStateRefresh(client);
-
     let active = true;
-    void client.auth
-      .getSession()
-      .then(async ({ data, error }) => {
-        if (!active) return;
-        if (error) {
-          await client.auth.signOut({ scope: "local" }).catch(() => {});
-          if (active) setScreen("signin");
-          return;
-        }
-        if (data.session) {
-          setScreen("today");
-          void refreshToday(false);
-        } else {
-          setScreen("signin");
-        }
-      })
-      .catch(async () => {
-        await client.auth.signOut({ scope: "local" }).catch(() => {});
-        if (!active) return;
-        setScreen("signin");
-      })
-      .finally(() => {
-        if (active) setHydratingSession(false);
-      });
+    let observedAuthEvent = false;
 
     const {
       data: { subscription },
-    } = client.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT" || !session) {
-        const wasSignedIn = screenRef.current !== "signin";
-        const wasIntentional = intentionalSignOutRef.current;
-        intentionalSignOutRef.current = false;
-        setTodayState(null);
-        setTodayError(null);
-        setTodayNotice(null);
-        if (wasSignedIn && !wasIntentional) {
-          setSignInNotice("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
-        }
-        setScreen("signin");
+    } = client.auth.onAuthStateChange((_event, session) => {
+      observedAuthEvent = true;
+      if (!active || signingOutRef.current) return;
+      if (!session && sessionRef.current) {
+        setSignInNotice("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+      } else if (session && sessionRef.current?.userId !== session.user.id) {
+        setSignInNotice(null);
       }
+      changeSession(session?.user.id ?? null);
     });
+
+    const recoverInitialSession = async () => {
+      try {
+        const { data, error } = await client.auth.getSession();
+        if (!active || observedAuthEvent) return;
+        if (error) throw error;
+        changeSession(data.session?.user.id ?? null);
+      } catch {
+        if (active && !observedAuthEvent) {
+          await client.auth.signOut({ scope: "local" }).catch(() => {});
+        }
+      } finally {
+        if (active) setHydratingSession(false);
+      }
+    };
+    void recoverInitialSession();
 
     return () => {
       active = false;
+      todayRequestRef.current = null;
       subscription.unsubscribe();
       detachAppState();
     };
-  }, [refreshToday]);
+  }, [changeSession]);
 
-  async function handleSignOut() {
-    if (signingOut) return;
-    setSigningOut(true);
-    intentionalSignOutRef.current = true;
-    try {
-      await getSupabaseClient().auth.signOut();
-    } catch {
-      try {
-        await getSupabaseClient().auth.signOut({ scope: "local" });
-      } catch {
-        // Proceed to sign-in view even if local sign-out fails.
-      }
-    } finally {
-      setSigningOut(false);
-      setTodayState(null);
-      setTodayError(null);
-      setTodayNotice(null);
-      setSignInNotice("Bạn đã đăng xuất khỏi thiết bị này.");
-      setScreen("signin");
-    }
-  }
+  const returnToToday = (notice: TodayNotice) => {
+    if (!sessionScope || sessionScope !== sessionRef.current) return;
+    setTodayNotice(notice);
+    setScreen("today");
+    void refreshToday(sessionScope);
+  };
 
-  if (hydratingSession) {
+  const handleSessionExpired = useCallback((message: string) => {
+    if (sessionScope && sessionScope === sessionRef.current) void endSession(message, true);
+  }, [endSession, sessionScope]);
+
+  if (hydratingSession || signingOut) {
     return (
       <SafeAreaView style={styles.centeredRoot}>
         <BrandMark size="md" />
@@ -188,7 +208,9 @@ function AuthenticatedApp({ supabaseUrl }: { supabaseUrl: string }) {
           color={colors.jade}
           style={styles.bootSpinner}
         />
-        <Text style={styles.bootText}>Đang kiểm tra phiên đăng nhập...</Text>
+        <Text style={styles.bootText}>
+          {signingOut ? "Đang đăng xuất..." : "Đang kiểm tra phiên đăng nhập..."}
+        </Text>
       </SafeAreaView>
     );
   }
@@ -199,12 +221,6 @@ function AuthenticatedApp({ supabaseUrl }: { supabaseUrl: string }) {
         supabaseUrl={supabaseUrl}
         notice={signInNotice}
         onClearNotice={() => setSignInNotice(null)}
-        onSignedIn={() => {
-          setSignInNotice(null);
-          setTodayNotice(null);
-          setScreen("today");
-          void refreshToday(false);
-        }}
       />
     );
   }
@@ -215,22 +231,14 @@ function AuthenticatedApp({ supabaseUrl }: { supabaseUrl: string }) {
         traineeId={todayState.trainee.id}
         initialDate={todayState.todayVietnamDate}
         onBack={() => setScreen("today")}
-        onCompleted={(notice) => {
-          setTodayNotice(notice);
-          setScreen("today");
-          void refreshToday(false);
-        }}
-        onSessionExpired={(message) => {
-          void handleSessionExpired(message);
-        }}
+        onCompleted={returnToToday}
+        onSessionExpired={handleSessionExpired}
         onAccessDenied={(message) => {
-          setTodayNotice({
+          returnToToday({
             tone: "warning",
             title: "Cần kiểm tra trạng thái hồ sơ",
             message,
           });
-          setScreen("today");
-          void refreshToday(false);
         }}
       />
     );
@@ -239,22 +247,19 @@ function AuthenticatedApp({ supabaseUrl }: { supabaseUrl: string }) {
   if (screen === "chat" && todayState?.kind === "active") {
     return (
       <ChatScreen
+        key={`${todayState.profile.id}:${todayState.trainee.id}:${todayState.trainee.assigned_pt_id}`}
         traineeId={todayState.trainee.id}
         ptId={todayState.trainee.assigned_pt_id}
         learnerId={todayState.profile.id}
         coachName={todayState.coachName}
         onBack={() => setScreen("today")}
-        onSessionExpired={(message) => {
-          void handleSessionExpired(message);
-        }}
+        onSessionExpired={handleSessionExpired}
         onAccessDenied={(message) => {
-          setTodayNotice({
+          returnToToday({
             tone: "warning",
             title: "Không thể mở cuộc trò chuyện",
             message,
           });
-          setScreen("today");
-          void refreshToday(false);
         }}
       />
     );
@@ -269,7 +274,7 @@ function AuthenticatedApp({ supabaseUrl }: { supabaseUrl: string }) {
       notice={todayNotice}
       signingOut={signingOut}
       onRefresh={() => {
-        void refreshToday(true);
+        if (sessionScope) void refreshToday(sessionScope, true);
       }}
       onOpenCheckin={() => {
         setTodayNotice(null);
@@ -280,7 +285,8 @@ function AuthenticatedApp({ supabaseUrl }: { supabaseUrl: string }) {
         setScreen("chat");
       }}
       onSignOut={() => {
-        void handleSignOut();
+        if (sessionScope !== sessionRef.current) return;
+        void endSession("Bạn đã đăng xuất khỏi thiết bị này.", false);
       }}
       onDismissNotice={() => setTodayNotice(null)}
     />

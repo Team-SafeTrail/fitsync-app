@@ -22,7 +22,6 @@ import { colors, fonts, radius, spacing, touchTarget } from "../theme/tokens";
 type SignInScreenProps = {
   supabaseUrl: string;
   notice: string | null;
-  onSignedIn: () => void;
   onClearNotice: () => void;
 };
 
@@ -34,7 +33,6 @@ type FieldErrors = {
 export function SignInScreen({
   supabaseUrl,
   notice,
-  onSignedIn,
   onClearNotice,
 }: SignInScreenProps) {
   const insets = useSafeAreaInsets();
@@ -80,7 +78,6 @@ export function SignInScreen({
       }
 
       setPassword("");
-      onSignedIn();
     } catch (err) {
       setFormError(
         mapSignInErrorMessage({

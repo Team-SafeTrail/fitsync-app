@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   AppState,
@@ -41,6 +41,12 @@ type ChatScreenProps = {
   onAccessDenied: (message: string) => void;
 };
 
+type LoadCycle = {
+  foregroundPending: boolean;
+  issued: number;
+  applied: number;
+};
+
 export function ChatScreen({
   traineeId,
   ptId,
@@ -52,7 +58,10 @@ export function ChatScreen({
 }: ChatScreenProps) {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const shouldScrollBottomRef = useRef(true);
+  const screenScopeRef = useRef<object | null>(null);
+  const beforeCursorRef = useRef<string | null>(null);
+  const loadCycleRef = useRef<LoadCycle>({ foregroundPending: false, issued: 0, applied: 0 });
+  const sendingRef = useRef(false);
 
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [hasOlder, setHasOlder] = useState(false);
@@ -69,16 +78,30 @@ export function ChatScreen({
   const [sendError, setSendError] = useState<string | null>(null);
   const [hasConflict, setHasConflict] = useState(false);
 
+  useLayoutEffect(() => {
+    screenScopeRef.current = {};
+    return () => {
+      screenScopeRef.current = null;
+    };
+  }, []);
+
   const fetchMessages = useCallback(
     async (cursorValue: string | null, isPullRefresh = false, silent = false) => {
-      if (isPullRefresh) {
-        setRefreshing(true);
-      } else if (!silent) {
-        setLoading(true);
-      }
+      const scope = screenScopeRef.current;
+      if (!scope || cursorValue !== beforeCursorRef.current) return;
+      if (silent && loadCycleRef.current.foregroundPending) return;
+
+      // A foreground load retires earlier reads. Polls within its cycle may
+      // publish in sequence even when a newer poll has yet to finish.
       if (!silent) {
+        loadCycleRef.current = { foregroundPending: true, issued: 0, applied: 0 };
+        setLoading(!isPullRefresh);
+        setRefreshing(isPullRefresh);
         setLoadError(null);
       }
+      const cycle = loadCycleRef.current;
+      const order = ++cycle.issued;
+      const isCurrent = () => scope === screenScopeRef.current && cycle === loadCycleRef.current;
 
       try {
         const result = await loadTraineeChatMessages(getSupabaseClient(), {
@@ -88,17 +111,22 @@ export function ChatScreen({
           beforeCursor: cursorValue,
         });
 
+        if (!isCurrent() || order <= cycle.applied) return;
+
         if (result.kind === "session_expired") {
-          onSessionExpired("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+          if (order === cycle.issued) {
+            onSessionExpired("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+          }
           return;
         }
 
+        cycle.applied = order;
         setMessages(result.messages);
         setHasOlder(result.hasOlder);
         setOlderCursor(result.olderCursor);
         setLoadError(null);
       } catch (err) {
-        if (!silent) {
+        if (isCurrent() && !silent) {
           setLoadError(
             err instanceof Error
               ? err.message
@@ -106,17 +134,36 @@ export function ChatScreen({
           );
         }
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (isCurrent() && !silent) {
+          cycle.foregroundPending = false;
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [learnerId, onSessionExpired, ptId, traineeId],
   );
 
   useEffect(() => {
-    shouldScrollBottomRef.current = beforeCursor === null;
-    void fetchMessages(beforeCursor, false, false);
-  }, [beforeCursor, fetchMessages]);
+    void fetchMessages(beforeCursorRef.current);
+  }, [fetchMessages]);
+
+  const selectPage = (cursor: string | null) => {
+    beforeCursorRef.current = cursor;
+    setBeforeCursor(cursor);
+    return fetchMessages(cursor);
+  };
+
+  const scrollToLatest = useCallback(() => {
+    if (beforeCursorRef.current === null) {
+      scrollRef.current?.scrollToEnd({ animated: false });
+    }
+  }, []);
+  const newestMessageId = messages.at(-1)?.id;
+
+  useEffect(() => {
+    scrollToLatest();
+  }, [newestMessageId, scrollToLatest]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -148,7 +195,9 @@ export function ChatScreen({
   }, [beforeCursor, fetchMessages]);
 
   async function handleSend() {
-    if (sending) return;
+    const scope = screenScopeRef.current;
+    if (!scope || sendingRef.current) return;
+    sendingRef.current = true;
     setSendError(null);
     setHasConflict(false);
     setSending(true);
@@ -162,6 +211,8 @@ export function ChatScreen({
         rawBody: draft,
         clientMessageId: nonce,
       });
+
+      if (screenScopeRef.current !== scope) return;
 
       if (result.kind === "session_expired") {
         onSessionExpired("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
@@ -186,18 +237,17 @@ export function ChatScreen({
 
       setDraft("");
       setNonce(createMessageNonce());
-      shouldScrollBottomRef.current = true;
-      if (beforeCursor !== null) {
-        setBeforeCursor(null);
-      } else {
-        await fetchMessages(null, false, true);
-      }
+      await selectPage(null);
     } catch {
+      if (screenScopeRef.current !== scope) return;
       setSendError(
         "Kết nối bị gián đoạn. Tin đang soạn vẫn ở đây; thử gửi lại khi mạng ổn định.",
       );
     } finally {
-      setSending(false);
+      if (screenScopeRef.current === scope) {
+        sendingRef.current = false;
+        setSending(false);
+      }
     }
   }
 
@@ -238,7 +288,7 @@ export function ChatScreen({
 
         <Pressable
           onPress={() => {
-            void fetchMessages(beforeCursor, true, false);
+            void fetchMessages(beforeCursorRef.current, true);
           }}
           disabled={loading || refreshing}
           accessibilityRole="button"
@@ -257,16 +307,13 @@ export function ChatScreen({
         style={styles.threadScroll}
         contentContainerStyle={styles.threadContent}
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() => {
-          if (shouldScrollBottomRef.current && beforeCursor === null) {
-            scrollRef.current?.scrollToEnd({ animated: false });
-          }
-        }}
+        onLayout={scrollToLatest}
+        onContentSizeChange={scrollToLatest}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => {
-              void fetchMessages(beforeCursor, true, false);
+              void fetchMessages(beforeCursorRef.current, true);
             }}
             tintColor={colors.jade}
             colors={[colors.jade]}
@@ -279,8 +326,7 @@ export function ChatScreen({
               {hasOlder && olderCursor ? (
                 <Pressable
                   onPress={() => {
-                    shouldScrollBottomRef.current = false;
-                    setBeforeCursor(olderCursor);
+                    void selectPage(olderCursor);
                   }}
                   accessibilityRole="button"
                   style={({ pressed }) => [
@@ -294,8 +340,7 @@ export function ChatScreen({
               {beforeCursor !== null ? (
                 <Pressable
                   onPress={() => {
-                    shouldScrollBottomRef.current = true;
-                    setBeforeCursor(null);
+                    void selectPage(null);
                   }}
                   accessibilityRole="button"
                   style={({ pressed }) => [
