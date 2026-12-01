@@ -112,9 +112,7 @@ export function ChatScreen({
         if (!isCurrent() || order <= cycle.applied) return;
 
         if (result.kind === "session_expired") {
-          if (order === cycle.issued) {
-            onSessionExpired("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
-          }
+          onSessionExpired("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
           return;
         }
 
