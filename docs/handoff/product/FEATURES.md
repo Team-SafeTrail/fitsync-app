@@ -16,6 +16,8 @@ Use with: [AGENTS.md](AGENTS.md) · [User flows](USER_FLOWS.md) · [Design](DESI
 
 ## 2. Verified baseline
 
+The original handoff checkpoint is retained below. Use the December 3 matrix for candidate status.
+
 - **Merged web baseline.** `main` at `3c816e9`, from PR #31.
 - **Latest candidate checked.** `agent/fitsync-final-product` at `4257334`, draft PR #48. All three checks reported success at that head.
 - **Website.** Next.js/React frontend with Next.js Server Actions and Supabase Auth, Postgres, row-level security (RLS), private Storage, and database RPCs. The public tour uses fixtures. The authenticated workspace persists coaching records. Current deployed revision was not verified.
@@ -24,6 +26,36 @@ Use with: [AGENTS.md](AGENTS.md) · [User flows](USER_FLOWS.md) · [Design](DESI
 - **Evidence.** [PR #31](https://github.com/Team-SafeTrail/fitsync-app/pull/31) · [PR #48 checks](https://github.com/Team-SafeTrail/fitsync-app/pull/48/checks) · [Code and contract map](https://github.com/Team-SafeTrail/fitsync-app/blob/3c816e9/docs/handoff/CODE_AND_CONTRACT_MAP.md) · [Historical test evidence and revisions](https://github.com/Team-SafeTrail/fitsync-app/blob/4257334/docs/TEST_EVIDENCE.md)
 
 Status values for agents: **MERGED**, **DRAFT_PR**, **PARTIAL**, **PROPOSED**, **DEFERRED**, **UNVERIFIED**. A status applies to the pinned Git revisions. Release status requires environment evidence.
+
+
+### Feature completion at the tested December 3 baseline
+
+Web and Android candidate: [PR #52 at `961a41d`](https://github.com/Team-SafeTrail/fitsync-app/pull/52). OCR benchmark: [PR #53 at `b52a6f5`](https://github.com/Team-SafeTrail/fitsync-app/pull/53). These are candidate revisions. Verify deployment and release gates independently.
+
+| Feature ID | Available in the candidate | Remaining acceptance |
+| --- | --- | --- |
+| AUTH-01 | Web role-scoped login and local mail recovery. Android learner login and sign-out ran on the emulator. | Hosted email and callbacks, physical-device session checks. OTP/MFA remain release decisions. |
+| ROSTER-01 | Web profiles and invitations, including edits, reissue and archive. | Native PT roster and invitation flow. |
+| BODY-01 | Web manual measurements and verified learner history. | Native measurement and progress screens. |
+| CHECKIN-01 | Web note/photo. Android text check-in reached Web PT with the same note and Vietnam date. | Android photo and physical-device acceptance. |
+| CHAT-01 | Web ↔ Android private text exchange verified locally on the linked pair. | Android PT workspace, read receipts, media and push/realtime if approved. |
+| CAL-01 | Web shared appointments, requests and decisions. | Native appointments. |
+| CONTEXT-01 | Web membership, scoped notes and session ledger. | Native context and session actions. |
+| BILL-01 | Local web limits, upgrade requests and synthetic finance acceptance. | Real-payment settlement and any approved release distribution. |
+| APP-01 | Fresh x86_64 debug APK. Learner Today, text check-in and chat passed on Android 15 emulator. | Physical-device [#42](https://github.com/Team-SafeTrail/fitsync-app/issues/42), two-role [#43](https://github.com/Team-SafeTrail/fitsync-app/issues/43), signed delivery and confirmed MAD requirements. |
+| ACT-01 | Today and daily check-in foundation. | Quick activity correction, weekly goals and weekly history. |
+| ACT-02 | Due check-in visible in Today. | Scheduled reminders, preferences, quiet hours and deduplication. |
+| AI-01 | Private photo attachment on web. | Meal records and the editable calorie estimate flow. |
+| AI-02 | Manual check-in and notes. | Vietnamese voice/transcript draft and confirmation. |
+| ONBOARD-01 | Web invitations and separate manual assessment. | Guided first assessment and native onboarding. |
+| AI-03 | Local synthetic benchmark and web review foundation. | Representative permitted reports, [#39](https://github.com/Team-SafeTrail/fitsync-app/issues/39), [#40](https://github.com/Team-SafeTrail/fitsync-app/issues/40) and verified integration. |
+| NUT-01 | Manual measurement flow can produce nutrition drafts. | Published targets and multi-meal history. |
+| REPORT-01 | Web verified measurement history and charts. | Monthly recap and any agreed print/export. |
+| BODY-DIARY-01 | Meal attachment is a separate feature. | Private progress photo journal with retention and consent rules. |
+| CONTINUITY-01 | Linked coaching history and archive behavior. | Post-coaching access, relinking and export policy and implementation. |
+| OPS-01 | Local synthetic acceptance and CI evidence. | Approved rollout, current production migration/flag checks, retention and support [#35](https://github.com/Team-SafeTrail/fitsync-app/issues/35), and pilot evidence [#46](https://github.com/Team-SafeTrail/fitsync-app/issues/46). |
+
+The inventory contains **20 feature IDs**, spanning verified candidate behavior and work that still needs product decisions or implementation. The U-01 pass establishes the cross-platform local slice. It leaves the physical-device and broader Android scopes open.
 
 ## 3. Existing product behavior
 
@@ -75,7 +107,7 @@ Build one coaching workflow before expanding the Android backlog. The owner dele
 2. **Use the installed debug build.** The x86_64 build launched on an emulator. Follow the mobile runbook to connect it to the isolated stack. Physical-device acceptance remains under blocked issue [#42](https://github.com/Team-SafeTrail/fitsync-app/issues/42).
 3. **Connect one real workflow using synthetic accounts.** Sign into the existing local backend as an already invited trainee. Read only the trainee's own Today data and submit a text check-in. Confirm the assigned PT sees it on local web at `http://127.0.0.1:3000` after reload. Both clients use the same local backend. Test a second account outside the pair and a retry that does not create a second check-in.
 4. **Extend the same workflow.** Add private photos after a server-side upload boundary validates file contents as well as size, type and access. Cover invalid files and unauthorized access. Then add verified Android App Links for invitations. Verify denied camera permissions, an expired session, an upload failure, and retry on the device.
-5. **Review before increasing scope.** Use the observed friction to decide the next flow. Calendar, chat, reminders, OCR, meal estimates, and voice-to-form stay documented as later work. Keep the existing web capabilities in the inventory until their Android equivalents are verified.
+5. **Review before increasing scope.** Use the observed friction to decide the next flow. Android text chat has since passed in the December 3 baseline. Calendar, reminders, OCR, meal estimates, and voice-to-form still require Android implementation or review. Keep the existing web capabilities in the inventory until their Android equivalents are verified.
 
 Use one local backend for both clients and record the app-to-backend interface. The early screen build can use fixtures. Record local emulator acceptance once the synthetic write and local web readback pass. Track #42 physical-device acceptance separately.
 

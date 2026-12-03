@@ -1,7 +1,7 @@
 # FitSync — danh sách chức năng để nhóm duyệt
 
 Bản nháp · 25/11/2026 · Dành cho Khai, Huy và nhóm FitSync
-[Tài liệu kỹ thuật EN](FEATURES.md) · [Luồng người dùng](USER_FLOWS.md) · [Thiết kế](DESIGN.md)
+[Tài liệu kỹ thuật EN](FEATURES.md) · [Luồng người dùng](USER_FLOWS.md) · [Thiết kế](DESIGN.md) · [Bộ nhận diện](BRAND_KIT.md)
 
 ## Mục tiêu
 
@@ -19,7 +19,7 @@ Bản nháp · 25/11/2026 · Dành cho Khai, Huy và nhóm FitSync
 ## Nghiệm thu theo giai đoạn
 
 1. **Hệ thống web.** Trang giới thiệu → PT tạo hồ sơ và mời → học viên tham gia và check-in → PT xem và xác nhận số đo → học viên xem tiến trình. Kiểm phân quyền, reload, retry và vào thẳng workspace khi quay lại. Sau khi đạt, kiểm preview phiên bản mới trên backend riêng. [U-00](USER_FLOWS.md)
-2. **Android và báo cáo.** APK Android đã cài và mở trên emulator. Còn nghiệm thu text check-in và PT đọc lại trên web local. Thiết bị thật thuộc #42 đang blocked. Các bước ảnh, lời mời và báo cáo tháng là phần tiếp theo. [U-01 và U-07](USER_FLOWS.md)
+2. **Android và báo cáo.** Ngày 03/12, APK Android mới build đã qua đăng nhập, gửi check-in chữ, PT đọc lại đúng ghi chú và ngày Việt Nam trên web local, chat hai chiều và đăng xuất. Thiết bị thật thuộc #42 đang blocked. Các bước ảnh, lời mời và báo cáo tháng là phần tiếp theo. [U-01 và U-07](USER_FLOWS.md)
 3. **Thử giá trị bổ sung.** Nhật ký ảnh cơ thể, quyền giữ lịch sử sau khi kết thúc coaching, và AI giảm nhập tay được chốt từng phần. Gamification và B2C chưa chốt. [U-05, U-08 và U-09](USER_FLOWS.md)
 
 ## Điều cần nhóm xác nhận tiếp

@@ -1,7 +1,7 @@
 # FitSync — web and Android design guide
 
 Draft for team review · 2026-11-25
-[Features](FEATURES.md) · [User flows](USER_FLOWS.md) · [Agent instructions](AGENTS.md)
+[Features](FEATURES.md) · [User flows](USER_FLOWS.md) · [Agent instructions](AGENTS.md) · [Brand kit](BRAND_KIT.md)
 
 ## 1. Visual references and precedence
 

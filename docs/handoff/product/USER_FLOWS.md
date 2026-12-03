@@ -17,7 +17,7 @@ Mỗi luồng có ID, trạng thái, vai trò, điều kiện trước, thao tá
 
 ## U-01 · Check-in Android → PT xem trên web
 
-- **Status:** Local Expo prototype at `9ad9e64`. Android 35 emulator install and launch verified. Trainee sign-in, save and PT readback are pending. Physical-device acceptance remains with blocked issue [#42](https://github.com/Team-SafeTrail/fitsync-app/issues/42).
+- **Status:** Passed on the [PR #52 candidate](https://github.com/Team-SafeTrail/fitsync-app/pull/52) against isolated local Supabase on December 3. A freshly built x86_64 APK ran on the Android 35 emulator. Learner sign-in, one text check-in, PT readback with the same Vietnam date, outsider denial, two-way text chat and Android sign-out passed. Physical-device acceptance remains with blocked issue [#42](https://github.com/Team-SafeTrail/fitsync-app/issues/42).
 - **Feature IDs:** APP-01, AUTH-01, CHECKIN-01.
 - **Actors and surfaces:** Học viên trên Android. PT phụ trách trên web.
 - **Preconditions:** Có APK x86_64 chạy trên emulator. Hai tài khoản synthetic đã liên kết trên cùng Supabase local. Học viên chưa check-in hôm nay theo giờ Việt Nam. Dùng [mobile runbook](../../../mobile/README.md) để cấu hình Metro và ADB reverse. PT đọc lại ở web local `http://127.0.0.1:3000` dùng chính stack đó. Hosted web kết nối database khác.
