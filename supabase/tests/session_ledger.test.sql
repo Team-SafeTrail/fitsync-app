@@ -16,7 +16,7 @@ select is(has_column_privilege('authenticated','public.trainee_profiles','remain
 select is(has_column_privilege('authenticated','public.trainee_profiles','total_sessions','UPDATE'),false,'no unaudited total edits');
 select is(has_table_privilege('authenticated','public.session_ledger','INSERT'),false,'ledger writes use controlled RPC');
 select is(has_table_privilege('authenticated','public.session_ledger','DELETE'),false,'history cannot be deleted');
-select is((select count(*) from public.session_entitlements where trainee_id='ab000000-0000-0000-0000-000000000001'),0::bigint,'migration does not fabricate opening or past attendance');
+select is((select count(*) from public.session_entitlements),0::bigint,'migration does not fabricate opening or past attendance');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','75000000-0000-0000-0000-000000000002',true);
 select throws_ok($$select pg_temp.adjust(1,0,7)$$,'42501',null,'outsider PT cannot adjust');

@@ -87,6 +87,14 @@ npm.cmd test
 
 The verified Windows build used SDK package `platforms;android-37.0`, short paths for the checkout, Gradle cache and SDK, and a CMake object-path limit of 220 in the generated Android project's app CMake arguments. This was a temporary build workaround for Windows Ninja path limits. An x86_64 emulator uses an APK built with `-PreactNativeArchitectures=x86_64`. Issue #42 retains its separate physical-device acceptance.
 
+## Local Android connection and chat acceptance
+
+Use the same isolated Supabase stack for the Android app and web browser. On the default ports, `npm run start` and `npm run android` set up ADB reverse for Supabase (54321) and Metro (8081). With multiple devices, use `ANDROID_SERIAL` to select the test device. Confirm the mappings with `adb -s <serial> reverse --list`. Set up both mappings explicitly when running Metro directly or using alternate local ports.
+
+The root `node scripts/seed-u01-pair.mjs` command prints its plan by default. To reuse the named synthetic accounts, set `FITSYNC_U01_LOCAL_CONFIRM=local-only` and the local-only `FITSYNC_U01_PASSWORD`, plus the local runtime settings required by the script, then run `node scripts/seed-u01-pair.mjs --apply`. Prefer a fresh pair for acceptance. `--clean-today` removes the named test learner's current Vietnam-day check-in from the disposable local stack. Keep the test password, runtime configuration and invitation links out of evidence.
+
+After linking the pair, open **Trao đổi với PT** on the learner's Android Today screen. Send a unique synthetic message, confirm it in the assigned PT's web thread after reload, then send a different message from the PT and confirm it appears in Android. Check that Android sign-out returns to the sign-in screen.
+
 ## Reproducing U-01 Android check-in → PT web readback
 
 1. **Prepare a linked synthetic pair on local web (`http://127.0.0.1:3000`):**

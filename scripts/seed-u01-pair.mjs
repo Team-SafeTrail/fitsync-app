@@ -1,6 +1,4 @@
-import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { readFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -69,30 +67,6 @@ export function assertLocalU01Environment(env) {
     serviceRoleKey: serviceRoleKey.trim(),
     anonKey: typeof anonKey === 'string' && anonKey.trim() ? anonKey.trim() : undefined,
   };
-}
-
-async function loadEnv() {
-  const envPath = join(repoRoot, 'apps/web/.env.local');
-  const env = { ...process.env };
-  try {
-    const raw = await readFile(envPath, 'utf8');
-    for (const line of raw.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) continue;
-      const idx = trimmed.indexOf('=');
-      if (idx > 0) {
-        const key = trimmed.slice(0, idx).trim();
-        let val = trimmed.slice(idx + 1).trim();
-        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-          val = val.slice(1, -1);
-        }
-        if (!env[key]) env[key] = val;
-      }
-    }
-  } catch {
-    // Rely on process.env if .env.local does not exist
-  }
-  return env;
 }
 
 const U01_PT_EMAIL = 'pt.u01@example.test';
@@ -174,9 +148,10 @@ async function main() {
     return;
   }
 
-  const env = await loadEnv();
+  const env = process.env;
   const { supabaseUrl, serviceRoleKey, anonKey } = assertLocalU01Environment(env);
-  const u01Password = env.FITSYNC_U01_PASSWORD || `Demo-${randomBytes(12).toString('base64url')}aA1!`;
+  const u01Password = env.FITSYNC_U01_PASSWORD;
+  if (!u01Password) throw new Error('Set FITSYNC_U01_PASSWORD for the synthetic local accounts.');
 
   console.log(`\n======================================================`);
   console.log(`  FitSync - Chuẩn bị cặp tài khoản & kiểm thử U-01   `);
@@ -356,11 +331,9 @@ async function main() {
   console.log(`1. Cặp tài khoản kiểm thử U-01:`);
   console.log(`   - Tài khoản Học viên (dùng đăng nhập trên Android):`);
   console.log(`     * Email:    ${U01_LEARNER_EMAIL}`);
-  console.log(`     * Mật khẩu: ${u01Password}`);
   console.log(`   - Tài khoản PT phụ trách (dùng đăng nhập Web để xem lại):`);
   console.log(`     * Web URL:  http://127.0.0.1:3000/login`);
   console.log(`     * Email:    ${U01_PT_EMAIL}`);
-  console.log(`     * Mật khẩu: ${u01Password}`);
   console.log(`     * Trainee dossier URL: http://127.0.0.1:3000/workspace/trainees/${traineeProfile.id}`);
   console.log(`======================================================\n`);
 }
