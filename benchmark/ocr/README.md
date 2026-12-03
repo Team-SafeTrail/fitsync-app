@@ -13,9 +13,9 @@ Synthetic-first, local-CPU OCR extraction adapter, draft contract, frozen multi-
 - `contract.py` — Versioned draft envelope (`fitsync.ocr.body-composition-draft/1`), profile specs, explicit metric identity (`lean_mass` vs `skeletal_muscle_mass` vs `muscle_mass`; `fat_mass` vs `fat_percentage`), laterality mapping, bounded failure codes, and non-blocking plausibility warnings.
 - `pipeline.py` — Adaptive preprocessing (chroma-normalized diagram stroke suppression + selective shadow/washout balancing), multi-anchor template classification with bounded alphanumeric series normalization, and fail-closed `Tesseract 5.3.4` → `RapidOCR 1.4.4` cascade.
 - `fixtures.py` — Deterministic synthetic fixture renderer (6 standard capture modes + 2 combined stress modes + 5 negative/mutation challenge variants).
-- `benchmark_v4.py` / `benchmark_v4.toml` — Lock-verified `hei-research` runner comparing `baseline` (v1) vs `v3` vs `v4` on an unseen frozen corpus.
-- `gate_b_intake.py` — Manifest SHA-256, split-disjointness, approval-ref, and two-reviewer reconciliation verifier for future Gate B private folders.
-- `tests/test_ocr_pipeline.py` — Reproducible unit and contract tests (15 checks).
+- `benchmark_v4.py` / `benchmark_v4.toml` — Lock-verified runner comparing `baseline` (v1) vs `v3` vs `v4` on an unseen frozen corpus, with reproducible disjointness provenance against committed `vendor-v3-lock.json` and `vendor-v4-lock.json`.
+- `gate_b_intake.py` — Manifest SHA-256, split-disjointness, approval-ref, two-reviewer reconciliation, and non-empty structured-label verifier for future Gate B private folders.
+- `tests/test_ocr_pipeline.py` — Reproducible unit and contract tests (26 checks).
 
 ## Reproduce Locally (WSL Ubuntu 24.04 CPU)
 
@@ -28,6 +28,6 @@ Requires Python 3.12 with `requirements-lock.txt`, `DejaVuSans.ttf`, isolated `t
 # 2. Verify Gate B intake validator against a private folder (when approved data exists)
 ~/.local/state/fitsync-ai-lab/.venv/bin/python benchmark/ocr/gate_b_intake.py /path/to/approved-private-folder
 
-# 3. Reproduce the locked v4 benchmark via hei-research (from synced WSL lab dir)
-hei-research --json run ~/.local/state/fitsync-ai-lab/vendor-preflight/benchmark_v4.toml --backend local
+# 3. Reproduce the locked v4 benchmark directly from a clean checkout
+~/.local/state/fitsync-ai-lab/.venv/bin/python benchmark/ocr/benchmark_v4.py
 ```

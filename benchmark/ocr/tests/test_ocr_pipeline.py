@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -12,6 +13,7 @@ OCR_DIR = Path(__file__).resolve().parents[1]
 if str(OCR_DIR) not in sys.path:
     sys.path.insert(0, str(OCR_DIR))
 
+from benchmark_v4 import LOCK_PATH, build_lock
 from contract import PROFILES, SCHEMA_VERSION, build_draft_envelope, cells, evaluate_plausibility_warnings
 from fixtures import render_fixture
 from gate_b_intake import verify as verify_gate_b
@@ -19,6 +21,7 @@ from pipeline import (
     normalize_series_anchor,
     parse_tokens,
     preprocess_document,
+    rapid_tokens,
     run_cascade_v4,
 )
 
@@ -143,6 +146,153 @@ class ContractAndParserTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_draft_envelope("inbody_270_style", {"Fabricated metric": 1.0})
 
+    def test_cascade_fails_closed_when_first_reader_explicitly_ambiguous(self):
+        ambiguous_tokens = [
+            (45.0, 44.0, "SYNTHETIC SAMPLE | 270 SERIES 780 SERIES"),
+            (45.0, 120.0, "SEGMENTAL LEAN SEGMENTAL MUSCLE"),
+        ]
+        valid_second = _synthetic_tokens("inbody_270_style")
+        img, _, _ = render_fixture("inbody_270_style", 3, "flat", "valid")
+        draft = run_cascade_v4(
+            engine=None,
+            image=img,
+            tesseract_reader=lambda _: ambiguous_tokens,
+            rapid_reader=lambda _e, _i: valid_second,
+        )
+        self.assertEqual(draft["status"], "rejected")
+        self.assertEqual(draft["failure_code"], "ambiguous_template")
+        self.assertIsNone(draft["template_profile"])
+        self.assertEqual(draft["fields"], [])
+
+    def test_cascade_fails_closed_when_second_reader_explicitly_ambiguous(self):
+        partial_first = _synthetic_tokens("inbody_270_style", overrides={"Weight": "CORRUPT"})
+        ambiguous_second = [
+            (45.0, 44.0, "SYNTHETIC SAMPLE | 270 SERIES 780 SERIES"),
+            (45.0, 120.0, "SEGMENTAL LEAN SEGMENTAL MUSCLE"),
+        ]
+        img, _, _ = render_fixture("inbody_270_style", 4, "flat", "valid")
+        draft = run_cascade_v4(
+            engine=None,
+            image=img,
+            tesseract_reader=lambda _: partial_first,
+            rapid_reader=lambda _e, _i: ambiguous_second,
+        )
+        self.assertEqual(draft["status"], "rejected")
+        self.assertEqual(draft["failure_code"], "ambiguous_template")
+        self.assertIsNone(draft["template_profile"])
+        self.assertEqual(draft["fields"], [])
+
+    def test_cascade_returns_provider_timeout_when_both_readers_time_out(self):
+        img, _, _ = render_fixture("inbody_270_style", 5, "flat", "valid")
+
+        def _timeout_tess(_img):
+            raise subprocess.TimeoutExpired(cmd=["tesseract"], timeout=15)
+
+        def _timeout_rapid(_eng, _img):
+            raise TimeoutError("rapidocr timed out")
+
+        draft = run_cascade_v4(
+            engine=None,
+            image=img,
+            tesseract_reader=_timeout_tess,
+            rapid_reader=_timeout_rapid,
+        )
+        self.assertEqual(draft["status"], "failed")
+        self.assertEqual(draft["failure_code"], "provider_timeout")
+        self.assertIsNone(draft["template_profile"])
+        self.assertEqual(draft["fields"], [])
+        self.assertTrue(draft["requires_pt_confirmation"])
+
+    def test_cascade_returns_provider_unavailable_when_readers_unavailable(self):
+        img, _, _ = render_fixture("inbody_270_style", 6, "flat", "valid")
+
+        def _missing_tess(_img):
+            raise FileNotFoundError("tesseract not found")
+
+        draft = run_cascade_v4(
+            engine=None,
+            image=img,
+            tesseract_reader=_missing_tess,
+            rapid_reader=rapid_tokens,
+        )
+        self.assertEqual(draft["status"], "failed")
+        self.assertEqual(draft["failure_code"], "provider_unavailable")
+        self.assertIsNone(draft["template_profile"])
+        self.assertEqual(draft["fields"], [])
+        self.assertTrue(draft["requires_pt_confirmation"])
+
+    def test_cascade_falls_back_to_rapidocr_when_tesseract_times_out(self):
+        img, _, _ = render_fixture("inbody_270_style", 7, "flat", "valid")
+        valid_second = _synthetic_tokens("inbody_270_style")
+
+        def _timeout_tess(_img):
+            raise subprocess.TimeoutExpired(cmd=["tesseract"], timeout=15)
+
+        draft = run_cascade_v4(
+            engine=None,
+            image=img,
+            tesseract_reader=_timeout_tess,
+            rapid_reader=lambda _e, _i: valid_second,
+        )
+        self.assertEqual(draft["status"], "draft")
+        self.assertIsNone(draft["failure_code"])
+        self.assertEqual(draft["template_profile"], "inbody_270_style")
+        self.assertEqual(draft["summary"]["extracted_count"], len(cells("inbody_270_style")))
+
+    def test_cascade_returns_partial_draft_when_rapidocr_unavailable(self):
+        img, _, _ = render_fixture("inbody_270_style", 8, "flat", "valid")
+        partial_first = _synthetic_tokens("inbody_270_style", overrides={"Weight": "CORRUPT"})
+
+        draft = run_cascade_v4(
+            engine=None,
+            image=img,
+            tesseract_reader=lambda _: partial_first,
+            rapid_reader=rapid_tokens,
+        )
+        self.assertEqual(draft["status"], "draft")
+        self.assertIsNone(draft["failure_code"])
+        self.assertEqual(draft["template_profile"], "inbody_270_style")
+        by_label = {f["source_label"]: f for f in draft["fields"]}
+        self.assertIsNone(by_label["Weight"]["value"])
+        self.assertEqual(by_label["Weight"]["state"], "needs_review")
+        self.assertEqual(draft["summary"]["extracted_count"], len(cells("inbody_270_style")) - 1)
+
+    def test_cascade_returns_provider_timeout_when_fallback_times_out_after_unrecognized_first(self):
+        img, _, _ = render_fixture("inbody_270_style", 9, "flat", "valid")
+
+        def _timeout_rapid(_eng, _img):
+            raise TimeoutError("rapidocr timed out")
+
+        draft = run_cascade_v4(
+            engine=None,
+            image=img,
+            tesseract_reader=lambda _: [],
+            rapid_reader=_timeout_rapid,
+        )
+        self.assertEqual(draft["status"], "failed")
+        self.assertEqual(draft["failure_code"], "provider_timeout")
+        self.assertIsNone(draft["template_profile"])
+        self.assertEqual(draft["fields"], [])
+
+    def test_benchmark_lock_provenance_reproducible_and_never_assumes_zero(self):
+        current = build_lock()
+        self.assertEqual(current["prior_v3_pixel_overlap"], 0)
+        self.assertIsNotNone(current["prior_v3_lock_sha256"])
+        self.assertEqual(len(current["fixtures"]), 90)
+        frozen = json.loads(LOCK_PATH.read_bytes())
+        self.assertEqual(current, frozen)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = Path(tmp) / "missing-v3-lock.json"
+            without_prior = build_lock(prior_lock=missing)
+            self.assertIsNone(without_prior["prior_v3_pixel_overlap"])
+            self.assertIsNone(without_prior["prior_v3_lock_sha256"])
+
+            overlapping = Path(tmp) / "overlap-v3-lock.json"
+            overlapping.write_text(json.dumps({"fixtures": [{"pixels": current["fixtures"][0]["pixels_sha256"]}]}))
+            with self.assertRaisesRegex(RuntimeError, "overlaps prior v3 lock"):
+                build_lock(prior_lock=overlapping)
+
 
 class GateBIntakeTests(unittest.TestCase):
     def setUp(self):
@@ -207,6 +357,35 @@ class GateBIntakeTests(unittest.TestCase):
     def test_source_changed(self):
         (self.folder / "one.png").write_bytes(b"changed")
         with self.assertRaisesRegex(ValueError, "digest"):
+            verify_gate_b(self.folder)
+
+    def test_matching_empty_annotations_rejected(self):
+        self.labels = {key: {} for key in self.labels}
+        self._write()
+        with self.assertRaisesRegex(ValueError, "at least one structured label"):
+            verify_gate_b(self.folder)
+
+    def test_malformed_structured_labels_rejected(self):
+        bad_payloads = (
+            {"weight": {"value": None, "unit": "kg", "region": None}},
+            {"weight": {"value": True, "unit": "kg", "region": None}},
+            {"weight": {"value": "64", "unit": "kg", "region": None}},
+            {"weight": {"value": 64, "unit": "   ", "region": None}},
+            {"weight": {"value": 64, "unit": "kg", "region": "   "}},
+            {"weight": "64 kg"},
+        )
+        for bad in bad_payloads:
+            self.labels = {key: bad for key in self.labels}
+            self._write()
+            with self.assertRaises(ValueError, msg=f"Expected rejection for {bad}"):
+                verify_gate_b(self.folder)
+
+    def test_whitespace_approval_and_duplicate_reviewer_rejected(self):
+        self._write(reference="   ")
+        with self.assertRaisesRegex(ValueError, "approval"):
+            verify_gate_b(self.folder)
+        self._write(reviewer_b="  tester-a  ")
+        with self.assertRaisesRegex(ValueError, "distinct"):
             verify_gate_b(self.folder)
 
 

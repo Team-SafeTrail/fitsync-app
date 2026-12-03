@@ -158,7 +158,7 @@ def fixture_cases() -> list[tuple[str, str, int, str, str]]:
     return cases
 
 
-def build_lock() -> dict[str, Any]:
+def build_lock(prior_lock: Path | None = None) -> dict[str, Any]:
     records = []
     pixel_hashes = set()
     for suite, family, source_id, mode, variant in fixture_cases():
@@ -179,12 +179,17 @@ def build_lock() -> dict[str, Any]:
                 "expected_sha256": sha256_bytes(json.dumps(truth, sort_keys=True).encode()),
             }
         )
-    # Optional disjointness check against prior vendor-v3-lock.json when present
+    # Disjointness provenance against committed vendor-v3-lock.json (never assume 0 when absent)
+    prior_lock_sha256 = None
     prior_overlap = None
-    prior_lock = ROOT / "vendor-v3-lock.json"
-    if prior_lock.exists():
-        prior_data = json.loads(prior_lock.read_bytes())
-        prior_hashes = {item["pixels"] for item in prior_data.get("fixtures", [])}
+    prior_lock_path = ROOT / "vendor-v3-lock.json" if prior_lock is None else prior_lock
+    if prior_lock_path.exists():
+        prior_bytes = prior_lock_path.read_bytes()
+        prior_lock_sha256 = sha256_bytes(prior_bytes)
+        prior_data = json.loads(prior_bytes)
+        prior_hashes = {item["pixels"] for item in prior_data.get("fixtures", []) if "pixels" in item}
+        if not prior_hashes:
+            raise RuntimeError(f"Prior v3 lock {prior_lock_path} contains no fixture pixel hashes.")
         prior_overlap = len(pixel_hashes & prior_hashes)
         if prior_overlap != 0:
             raise RuntimeError(f"New v4 freeze overlaps prior v3 lock by {prior_overlap} images!")
@@ -194,6 +199,7 @@ def build_lock() -> dict[str, Any]:
         "protocol": "fitsync-ocr-benchmark-v4",
         "seed_namespace": SEED_NAMESPACE,
         "base_seed": BASE_SEED,
+        "prior_v3_lock_sha256": prior_lock_sha256,
         "prior_v3_pixel_overlap": prior_overlap,
         "inputs": {name: sha256_bytes((ROOT / name).read_bytes()) for name in script_names if (ROOT / name).exists()},
         "fixtures": records,
@@ -364,6 +370,7 @@ def main() -> None:
         "protocol": frozen_lock["protocol"],
         "seed_namespace": SEED_NAMESPACE,
         "lock_sha256": sha256_bytes(LOCK_PATH.read_bytes()),
+        "prior_v3_lock_sha256": frozen_lock.get("prior_v3_lock_sha256"),
         "prior_v3_pixel_overlap": frozen_lock["prior_v3_pixel_overlap"],
         "verified_record_writes": 0,
         "synthetic_only": True,

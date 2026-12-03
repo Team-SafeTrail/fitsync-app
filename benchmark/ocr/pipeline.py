@@ -79,6 +79,8 @@ def tesseract_tokens(image: Image.Image) -> list[Token]:
 
 def rapid_tokens(engine: Any, image: Image.Image) -> list[Token]:
     """Extract line/box-level (left_x, center_y, text) tokens using RapidOCR."""
+    if engine is None:
+        raise RuntimeError("RapidOCR engine is unavailable.")
     hits, _ = engine(np.asarray(image))
     return [
         (float(min(point[0] for point in box)), float(sum(point[1] for point in box) / 4.0), str(text))
@@ -233,6 +235,20 @@ def parse_tokens(tokens: list[Token]) -> tuple[str | None, dict[str, float], str
     return profile, draft, None
 
 
+def _run_reader(
+    reader: Callable[..., list[Token]],
+    *args: Any,
+) -> tuple[str | None, dict[str, float], str | None]:
+    """Invoke an OCR reader and convert timeout/availability failures to typed contract codes."""
+    try:
+        tokens = reader(*args)
+    except (subprocess.TimeoutExpired, TimeoutError):
+        return None, {}, "provider_timeout"
+    except (FileNotFoundError, OSError, subprocess.CalledProcessError, RuntimeError):
+        return None, {}, "provider_unavailable"
+    return parse_tokens(tokens)
+
+
 def run_cascade_v4(
     engine: Any,
     image: Image.Image,
@@ -246,7 +262,18 @@ def run_cascade_v4(
     processed, _ = preprocess_document(image)
 
     engines_used = ["tesseract-5"]
-    first_profile, first_values, first_err = parse_tokens(tesseract_reader(processed))
+    first_profile, first_values, first_err = _run_reader(tesseract_reader, processed)
+    if first_err == "ambiguous_template":
+        duration_ms = round((time.perf_counter() - started) * 1000)
+        return build_draft_envelope(
+            None,
+            {},
+            failure_code="ambiguous_template",
+            duration_ms=duration_ms,
+            engines_used=engines_used,
+            synthetic=synthetic,
+            image_size=image.size,
+        )
     if first_profile is not None and len(first_values) == len(cells(first_profile)):
         duration_ms = round((time.perf_counter() - started) * 1000)
         return build_draft_envelope(
@@ -259,10 +286,12 @@ def run_cascade_v4(
         )
 
     engines_used.append("rapidocr-1.4.4")
-    second_profile, second_values, second_err = parse_tokens(rapid_reader(engine, processed))
+    second_profile, second_values, second_err = _run_reader(rapid_reader, engine, processed)
     duration_ms = round((time.perf_counter() - started) * 1000)
 
-    if first_profile and second_profile and first_profile != second_profile:
+    if second_err == "ambiguous_template" or (
+        first_profile and second_profile and first_profile != second_profile
+    ):
         return build_draft_envelope(
             None,
             {},
@@ -275,11 +304,14 @@ def run_cascade_v4(
 
     resolved_profile = first_profile or second_profile
     if resolved_profile is None:
-        code = (
-            "ambiguous_template"
-            if "ambiguous_template" in (first_err, second_err)
-            else "unsupported_template"
-        )
+        if "provider_timeout" in (first_err, second_err):
+            code = "provider_timeout"
+        elif "provider_unavailable" in (first_err, second_err):
+            code = "provider_unavailable"
+        elif first_err == "unreadable_document" and second_err == "unreadable_document":
+            code = "unreadable_document"
+        else:
+            code = "unsupported_template"
         return build_draft_envelope(
             None,
             {},

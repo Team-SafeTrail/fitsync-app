@@ -2,12 +2,13 @@
   "protocol": "fitsync-ocr-benchmark-v4",
   "seed_namespace": "fitsync-v4-holdout-2026-11-26",
   "base_seed": 27112600,
+  "prior_v3_lock_sha256": "f4717bffb487e75adb41662d4bb4255a55901ef0123614f8ddce3ee78c23f9a7",
   "prior_v3_pixel_overlap": 0,
   "inputs": {
-    "benchmark_v4.py": "3e363debd236e971fc62a43c961a88ab5e7673d1cd46bbda4bc787705c5ebc83",
+    "benchmark_v4.py": "30383f7e85c4ce0883e585c7392a18bb62d1a17253636f45b9dbed0b7c306fd9",
     "benchmark_v4.toml": "caf52ca9819fca93e20d502412ec49a0526fba8492faa9629fbff18d9ac983de",
     "contract.py": "073050ca9cc35f6d001f3b448838f0a647b5278dc84e56986aa6ae7da063c763",
-    "pipeline.py": "771830804eeb6f75f2a10b10be6b7773ecacec64f4d70c8b61555496c2dab379",
+    "pipeline.py": "7e26ed26223418e688ff13a997a109f3f904ed5d5473f3e3959b678f703090b2",
     "fixtures.py": "eb8d297dd04232280f8e5d3543c3c44a4326291d5507a4b9258cbc081368bff5"
   },
   "fixtures": [
