@@ -21,7 +21,7 @@ The original handoff checkpoint is retained below. Use the December 3 matrix for
 - **Merged web baseline.** `main` at `3c816e9`, from PR #31.
 - **Latest candidate checked.** `agent/fitsync-final-product` at `4257334`, draft PR #48. All three checks reported success at that head.
 - **Website.** Next.js/React frontend with Next.js Server Actions and Supabase Auth, Postgres, row-level security (RLS), private Storage, and database RPCs. The public tour uses fixtures. The authenticated workspace persists coaching records. Current deployed revision was not verified.
-- **Android.** Expo/React Native U-01 prototype at `9ad9e64`, with an isolated `mobile/` lockfile. The x86_64 debug APK installed and launched on an Android 35 emulator. Synthetic sign-in, check-in and local PT web readback are pending. See [mobile runbook](../../../mobile/README.md).
+- **Android.** Expo/React Native U-01 prototype at `9ad9e64`, with an isolated `mobile/` lockfile. The x86_64 debug APK installed and launched on an Android 35 emulator. This November checkpoint stopped at launch. The December 3 candidate verified synthetic sign-in, text check-in and local PT web readback on the emulator. See [mobile runbook](../../../mobile/README.md).
 - **Scope note.** The EXE201 web submission decision does not establish the MAD rubric.
 - **Evidence.** [PR #31](https://github.com/Team-SafeTrail/fitsync-app/pull/31) · [PR #48 checks](https://github.com/Team-SafeTrail/fitsync-app/pull/48/checks) · [Code and contract map](https://github.com/Team-SafeTrail/fitsync-app/blob/3c816e9/docs/handoff/CODE_AND_CONTRACT_MAP.md) · [Historical test evidence and revisions](https://github.com/Team-SafeTrail/fitsync-app/blob/4257334/docs/TEST_EVIDENCE.md)
 
