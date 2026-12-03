@@ -52,6 +52,8 @@ jobs:
         run: npx --no-install playwright test tests/e2e/m2-vertical-slice.spec.ts tests/e2e/m3-engagement.spec.ts tests/e2e/chat-private.spec.ts tests/e2e/calendar-private.spec.ts tests/e2e/web-handoff.spec.ts tests/e2e/approved-design.spec.ts tests/e2e/public-journey.spec.ts tests/e2e/oc2-admin-landing.spec.ts tests/e2e/final-product.spec.ts tests/e2e/coaching-completion.spec.ts
       - name: Verify local demo guards
         run: node --test scripts/local-demo/config.test.mjs
+      - name: Reset disposable database for the course demo
+        run: node node_modules/supabase/dist/supabase.js db reset --local
       - name: Seed and reconcile labelled local demo twice
         run: |
           node scripts/local-demo/seed.mjs --apply
