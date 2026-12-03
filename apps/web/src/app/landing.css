@@ -101,9 +101,13 @@
   font-size: 40px;
   font-weight: 500;
 }
-.fs-not-found a {
+.fs-not-found a:not(.btn-primary):not(.btn-secondary) {
   color: var(--color-brand);
   text-decoration: underline;
+}
+.fs-not-found a.btn-primary {
+  color: var(--color-brand-foreground);
+  text-decoration: none;
 }
 .fs-not-found p {
   max-width: 44ch;

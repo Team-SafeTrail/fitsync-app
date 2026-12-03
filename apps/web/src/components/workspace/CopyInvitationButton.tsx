@@ -3,7 +3,19 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 
-export default function CopyInvitationButton({ value }: { value: string }) {
+export default function CopyInvitationButton({
+  value,
+  label = "Sao chép link",
+  copiedLabel = "Đã sao chép",
+  className = "workspace-button workspace-button-primary",
+  fallbackInputId = "created-invitation",
+}: {
+  value: string;
+  label?: string;
+  copiedLabel?: string;
+  className?: string;
+  fallbackInputId?: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   async function copyInvitation() {
@@ -11,7 +23,7 @@ export default function CopyInvitationButton({ value }: { value: string }) {
       await navigator.clipboard.writeText(value);
       setCopied(true);
     } catch {
-      const input = document.getElementById("created-invitation") as HTMLInputElement | null;
+      const input = document.getElementById(fallbackInputId) as HTMLInputElement | null;
       input?.focus();
       input?.select();
       if (!input || !document.execCommand("copy")) return;
@@ -21,9 +33,9 @@ export default function CopyInvitationButton({ value }: { value: string }) {
   }
 
   return (
-    <button className="workspace-button workspace-button-primary" type="button" onClick={copyInvitation}>
+    <button className={className} type="button" onClick={copyInvitation}>
       {copied ? <Check size={16} /> : <Copy size={16} />}
-      {copied ? "Đã sao chép" : "Sao chép link"}
+      {copied ? copiedLabel : label}
     </button>
   );
 }

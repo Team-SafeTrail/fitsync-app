@@ -77,12 +77,13 @@ test.describe('M4 OCR Workflow (End-to-End)', () => {
     await weightInput.fill('71.5');
 
     // Confirmation
-    await ptPage.locator('input[name="confirmed"]').check();
+    await ptPage.locator('#confirm-inbody').check();
     await ptPage.locator('button:has-text("Xác nhận và lưu")').click();
     await expect(ptPage.locator('text=Bản ghi InBody đã được xác minh và lưu')).toBeVisible();
     
     // 6. Test manual fallback failure
     await ptPage.goto(traineePath!);
+    await ptPage.getByRole("tab", { name: "Nhập số đo", exact: true }).click();
     const badJpeg = Buffer.from([0x00, 0x00, 0x00, 0x00]); // invalid signature
     await ptPage.locator('input[type="file"]').setInputFiles({
       name: 'bad-inbody.jpg',
@@ -99,7 +100,7 @@ test.describe('M4 OCR Workflow (End-to-End)', () => {
     await ptPage.locator('input[name="skeletalMuscleMassKg"]').fill('35');
     await ptPage.locator('input[name="bodyFatMassKg"]').fill('15');
     await ptPage.locator('input[name="percentBodyFat"]').fill('18.5');
-    await ptPage.locator('input[name="confirmed"]').check();
+    await ptPage.locator('#confirm-inbody').check();
     await ptPage.locator('button:has-text("Xác nhận và lưu")').click();
     await expect(ptPage.locator('text=Bản ghi đã được lưu thành công.')).toBeVisible();
   });
