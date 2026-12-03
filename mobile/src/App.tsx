@@ -18,13 +18,14 @@ import {
 } from "./lib/supabase";
 import { ChatScreen } from "./screens/ChatScreen";
 import { CheckinScreen } from "./screens/CheckinScreen";
+import { MeasurementsScreen } from "./screens/MeasurementsScreen";
 import { SignInScreen } from "./screens/SignInScreen";
 import { TodayScreen, type TodayNotice } from "./screens/TodayScreen";
 import { colors, fonts, radius, spacing } from "./theme/tokens";
 
 void SplashScreen.preventAutoHideAsync();
 
-type AppScreen = "signin" | "today" | "checkin" | "chat";
+type AppScreen = "signin" | "today" | "checkin" | "chat" | "measurements";
 type SessionScope = { userId: string };
 type LoadedTodayState = Exclude<TraineeTodayState, { kind: "session_expired" }>;
 
@@ -265,6 +266,19 @@ function AuthenticatedApp({ supabaseUrl }: { supabaseUrl: string }) {
     );
   }
 
+  if (screen === "measurements" && todayState?.kind === "active") {
+    return (
+      <MeasurementsScreen
+        key={`${todayState.profile.id}:${todayState.trainee.id}`}
+        traineeId={todayState.trainee.id}
+        traineeName={todayState.profile.display_name}
+        coachName={todayState.coachName}
+        onBack={() => setScreen("today")}
+        onSessionExpired={handleSessionExpired}
+      />
+    );
+  }
+
   return (
     <TodayScreen
       todayState={todayState}
@@ -283,6 +297,10 @@ function AuthenticatedApp({ supabaseUrl }: { supabaseUrl: string }) {
       onOpenChat={() => {
         setTodayNotice(null);
         setScreen("chat");
+      }}
+      onOpenMeasurements={() => {
+        setTodayNotice(null);
+        setScreen("measurements");
       }}
       onSignOut={() => {
         if (sessionScope !== sessionRef.current) return;

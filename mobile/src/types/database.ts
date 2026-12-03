@@ -4,6 +4,7 @@
 export type UserRole = "pt" | "trainee" | "admin";
 export type TraineeStatus = "active" | "warning" | "inactive" | "archived";
 export type FitnessGoal = "fat_loss" | "muscle_gain" | "recomp";
+export type InBodySource = "manual" | "ocr";
 
 export type ProfileRow = {
   id: string;
@@ -64,6 +65,26 @@ export type CoachingMessageRow = {
   created_at: string;
 };
 
+export type InBodyRecordRow = {
+  id: string;
+  trainee_id: string;
+  pt_id: string;
+  weight_kg: number;
+  skeletal_muscle_mass_kg: number;
+  body_fat_mass_kg: number;
+  percent_body_fat: number;
+  total_body_water_liters: number | null;
+  target_calories: number | null;
+  target_protein_grams: number | null;
+  target_carb_grams: number | null;
+  target_fat_grams: number | null;
+  source: InBodySource;
+  is_manually_edited: boolean;
+  verified_by: string;
+  recorded_at: string;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -89,6 +110,12 @@ export type Database = {
         Row: CoachingMessageRow;
         Insert: Omit<CoachingMessageRow, "id" | "created_at">;
         Update: Partial<CoachingMessageRow>;
+        Relationships: [];
+      };
+      inbody_records: {
+        Row: InBodyRecordRow;
+        Insert: Partial<InBodyRecordRow>;
+        Update: Partial<InBodyRecordRow>;
         Relationships: [];
       };
     };
@@ -120,6 +147,7 @@ export type Database = {
     };
     Enums: {
       fitness_goal: FitnessGoal;
+      inbody_source: InBodySource;
       trainee_status: TraineeStatus;
       user_role: UserRole;
     };

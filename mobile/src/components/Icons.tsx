@@ -229,3 +229,23 @@ export function SendIcon({ size = 18, color = colors.onBrand }: IconProps) {
     </Svg>
   );
 }
+
+export function ActivityIcon({ size = 18, color = colors.forest }: IconProps) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Polyline
+        points="22 12 18 12 15 21 9 3 6 12 2 12"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
