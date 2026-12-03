@@ -10,6 +10,7 @@ Use **FitSync** in prose and accessibility labels. The approved visual wordmark 
 | --- | --- |
 | Web wordmark and link geometry | [Brand.tsx](../../../apps/web/src/components/brand/Brand.tsx) and [web styles](../../../apps/web/src/app/globals.css) |
 | Native wordmark and link geometry | [BrandMark.tsx](../../../mobile/src/components/BrandMark.tsx) |
+| Outlined wordmark SVGs | [Forest](brand/wordmark-forest.svg) and [white](brand/wordmark-white.svg). Suitable for slides or print without an installed font. |
 | Web icon SVG | [icon.svg](../../../apps/web/src/app/icon.svg) |
 | Android launcher and adaptive foreground | [icon.png](../../../mobile/assets/images/icon.png) and [adaptive-icon.png](../../../mobile/assets/images/adaptive-icon.png) |
 | Android splash | [splash-icon.png](../../../mobile/assets/images/splash-icon.png) and [Expo settings](../../../mobile/app.config.ts) |
