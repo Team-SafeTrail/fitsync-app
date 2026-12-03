@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandMark } from "../components/BrandMark";
 import {
+  ActivityIcon,
   CalendarIcon,
   CheckCircleIcon,
   LogOutIcon,
@@ -44,6 +45,7 @@ type TodayScreenProps = {
   onRefresh: () => void;
   onOpenCheckin: () => void;
   onOpenChat: () => void;
+  onOpenMeasurements: () => void;
   onSignOut: () => void;
   onDismissNotice: () => void;
 };
@@ -58,6 +60,7 @@ export function TodayScreen({
   onRefresh,
   onOpenCheckin,
   onOpenChat,
+  onOpenMeasurements,
   onSignOut,
   onDismissNotice,
 }: TodayScreenProps) {
@@ -372,6 +375,18 @@ export function TodayScreen({
             <CalendarIcon size={18} color={colors.forest} />
             <Text style={styles.bottomNavLabelActive}>Hôm nay</Text>
           </View>
+          <Pressable
+            onPress={onOpenMeasurements}
+            accessibilityRole="button"
+            accessibilityLabel="Mở lịch sử chỉ số đã xác minh"
+            style={({ pressed }) => [
+              styles.bottomNavItem,
+              pressed && styles.buttonPressed,
+            ]}
+          >
+            <ActivityIcon size={18} color={colors.textSecondary} />
+            <Text style={styles.bottomNavLabel}>Tiến trình</Text>
+          </Pressable>
           <Pressable
             onPress={onOpenChat}
             accessibilityRole="button"
