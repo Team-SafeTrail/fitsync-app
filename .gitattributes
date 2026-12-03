@@ -1,0 +1,2 @@
+# OCR fixture locks hash the exact bytes of these committed inputs.
+benchmark/ocr/** text eol=lf
